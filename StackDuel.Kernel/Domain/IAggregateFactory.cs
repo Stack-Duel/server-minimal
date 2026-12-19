@@ -1,4 +1,4 @@
-﻿using StackDuel.Kernel.Domain;
+﻿namespace StackDuel.Kernel.Domain;
 
 public interface IAggregateFactory<TAggregate, TParams>
     where TAggregate : AggregateRoot

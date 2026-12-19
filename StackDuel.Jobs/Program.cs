@@ -51,11 +51,11 @@ try
 }
 catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
 {
-    logger.LogWarning("Job {JobName} stopped before completing.", job.Name);
+    JobLog.Stopped(logger, job.Name);
     return ExitCodes.Cancelled;
 }
 catch (Exception exception)
 {
-    logger.LogError(exception, "Job {JobName} failed.", job.Name);
+    JobLog.Failed(logger, exception, job.Name);
     return ExitCodes.Failure;
 }

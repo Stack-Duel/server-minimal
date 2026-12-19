@@ -65,7 +65,7 @@ jobs:
         run: dotnet csharpier check .
 
       - name: Build
-        run: dotnet build Server.slnx --configuration Release --no-restore
+        run: dotnet build Server.slnx --configuration Release --no-restore -warnaserror
 
       - name: Test
         run: |
