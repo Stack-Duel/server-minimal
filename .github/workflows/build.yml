@@ -25,9 +25,6 @@ on:
         description: "Jobs image reference that was pushed, empty unless container was 'push'"
         value: ${{ jobs.build.outputs.jobs-image }}
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
