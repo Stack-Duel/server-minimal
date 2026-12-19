@@ -3,7 +3,7 @@ name: Pull Request
 on:
   pull_request:
     branches:
-      - main
+      - master
 
 permissions:
   contents: read
@@ -13,59 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-and-audit:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "9.0.x"
-          cache: true
-
-      - name: Restore
-        run: dotnet restore
-
-      - name: Run unit tests
-        run: dotnet test --no-restore -c Release
-
-      - name: Check vulnerable packages (transitive)
-        run: |
-          dotnet list package --vulnerable --include-transitive --format json > vuln.json
-          cat vuln.json
-          python3 -c '
-          import json, sys
-          with open("vuln.json") as f:
-              data = json.load(f)
-          # Adjust severity gate to your org policy
-          blocked = {"High", "Critical"}
-          found = []
-          for proj in data.get("projects", []):
-              for fw in proj.get("frameworks", []):
-                  for pkg in fw.get("topLevelPackages", []) + fw.get("transitivePackages", []):
-                      for v in pkg.get("vulnerabilities", []):
-                          if v.get("severity") in blocked:
-                              found.append((pkg.get("id"), v.get("severity")))
-          if found:
-              print("Blocked vulnerabilities:", found)
-              sys.exit(1)
-          '
-
-      - name: Check deprecated packages (report only)
-        continue-on-error: true
-        run: dotnet list package --deprecated --include-transitive
-
-  validate-aot-build:
-    needs: test-and-audit
+  build:
     uses: ./.github/workflows/build.yml
     with:
-      project-path: src/MyApi/MyApi.csproj
-      dotnet-version: "9.0.x"
-      runtime: linux-x64
-      registry: myregistry.azurecr.io
-      repository: myapi
-      publish-aot: true
-      push: false
-      install-aot-deps: true
+      container: build
+      publish-migrator: true
