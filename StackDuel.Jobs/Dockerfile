@@ -5,6 +5,7 @@ RUN apt-get update \
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Directory.Packages.props","."]
+COPY ["Directory.Build.props","."]
 COPY ["StackDuel.Kernel/StackDuel.Kernel.csproj","StackDuel.Kernel/"]
 COPY ["StackDuel.Jobs/StackDuel.Jobs.csproj","StackDuel.Jobs/"]
 RUN dotnet restore "./StackDuel.Jobs/StackDuel.Jobs.csproj"

@@ -21,6 +21,7 @@ RUN apt-get update \
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Directory.Packages.props","."]
+COPY ["Directory.Build.props","."]
 COPY ["StackDuel.Server/StackDuel.Server.csproj","StackDuel.Server/"]
 RUN dotnet restore "./StackDuel.Server/StackDuel.Server.csproj"
 COPY . .
