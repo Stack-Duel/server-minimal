@@ -28,11 +28,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
 
     outputs:
       image: ${{ steps.image.outputs.pushed }}
       jobs-image: ${{ steps.image.outputs.jobs-pushed }}
+      matrix: ${{ steps.image.outputs.matrix }}
 
     steps:
       - name: Reject an unknown container mode
@@ -92,9 +93,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Resolve image tags
+      - name: Resolve image matrix
         id: image
-        if: ${{ inputs.container != 'none' }}
         env:
           REPOSITORY: ${{ github.repository }}
           CONTAINER: ${{ inputs.container }}
@@ -113,59 +113,52 @@ jobs:
             jobs_tags="$jobs_tags,$repository_path:master-jobs"
           fi
 
-          echo "tags=$tags" >> "$GITHUB_OUTPUT"
-          echo "scan-target=$commit_tag" >> "$GITHUB_OUTPUT"
-          echo "jobs-tags=$jobs_tags" >> "$GITHUB_OUTPUT"
-          echo "jobs-scan-target=$jobs_commit_tag" >> "$GITHUB_OUTPUT"
+          server="{\"name\":\"server\",\"dockerfile\":\"StackDuel.Server/Dockerfile\",\"tags\":\"$tags\",\"scan\":\"$commit_tag\"}"
+          jobs="{\"name\":\"jobs\",\"dockerfile\":\"StackDuel.Jobs/Dockerfile\",\"tags\":\"$jobs_tags\",\"scan\":\"$jobs_commit_tag\"}"
 
           if [[ "$CONTAINER" == "push" ]]; then
+            echo "matrix=[$server,$jobs]" >> "$GITHUB_OUTPUT"
             echo "pushed=$commit_tag" >> "$GITHUB_OUTPUT"
             echo "jobs-pushed=$jobs_commit_tag" >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix=[$server]" >> "$GITHUB_OUTPUT"
           fi
 
+  image:
+    needs: build
+    if: ${{ inputs.container != 'none' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.build.outputs.matrix) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Set up Buildx
-        if: ${{ inputs.container != 'none' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Build the server image
-        if: ${{ inputs.container != 'none' }}
+      - name: Build the ${{ matrix.image.name }} image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: StackDuel.Server/Dockerfile
+          file: ${{ matrix.image.dockerfile }}
           push: false
           load: true
-          tags: ${{ steps.image.outputs.tags }}
-          cache-from: type=gha,scope=server
-          cache-to: type=gha,mode=max,scope=server
+          tags: ${{ matrix.image.tags }}
+          cache-from: type=gha,scope=${{ matrix.image.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image.name }}
 
-      - name: Build the jobs image
-        if: ${{ inputs.container != 'none' }}
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: StackDuel.Jobs/Dockerfile
-          push: false
-          load: true
-          tags: ${{ steps.image.outputs.jobs-tags }}
-          cache-from: type=gha,scope=jobs
-          cache-to: type=gha,mode=max,scope=jobs
-
-      - name: Scan the server image
-        if: ${{ inputs.container != 'none' }}
+      - name: Scan the ${{ matrix.image.name }} image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ steps.image.outputs.scan-target }}
-          severity: CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-          format: table
-
-      - name: Scan the jobs image
-        if: ${{ inputs.container != 'none' }}
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ${{ steps.image.outputs.jobs-scan-target }}
+          image-ref: ${{ matrix.image.scan }}
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: "1"
@@ -179,26 +172,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push the scanned server image
+      - name: Push the scanned ${{ matrix.image.name }} image
         if: ${{ inputs.container == 'push' }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: StackDuel.Server/Dockerfile
+          file: ${{ matrix.image.dockerfile }}
           push: true
-          tags: ${{ steps.image.outputs.tags }}
-          cache-from: type=gha,scope=server
-          provenance: mode=max
-          sbom: true
-
-      - name: Push the scanned jobs image
-        if: ${{ inputs.container == 'push' }}
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: StackDuel.Jobs/Dockerfile
-          push: true
-          tags: ${{ steps.image.outputs.jobs-tags }}
-          cache-from: type=gha,scope=jobs
+          tags: ${{ matrix.image.tags }}
+          cache-from: type=gha,scope=${{ matrix.image.name }}
           provenance: mode=max
           sbom: true
