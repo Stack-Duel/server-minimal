@@ -153,7 +153,7 @@ jobs:
 
       - name: Scan the server image
         if: ${{ inputs.container != 'none' }}
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.scan-target }}
           severity: CRITICAL
@@ -163,7 +163,7 @@ jobs:
 
       - name: Scan the jobs image
         if: ${{ inputs.container != 'none' }}
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.jobs-scan-target }}
           severity: CRITICAL
