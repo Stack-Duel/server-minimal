@@ -1,0 +1,11 @@
+@StackDuel.Api_HostAddress = http://localhost:5189
+
+GET {{StackDuel.Api_HostAddress}}/todos/
+Accept: application/json
+
+###
+
+GET {{StackDuel.Api_HostAddress}}/todos/1
+Accept: application/json
+
+###
