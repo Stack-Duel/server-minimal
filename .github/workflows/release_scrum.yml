@@ -24,11 +24,9 @@ jobs:
     permissions:
       contents: read
       packages: write
-      id-token: write
     with:
       container: push
       upload-migration-artifacts: true
-      dotnet-version: ${{ env.DOTNET_VERSION }}
 
   migrate:
     runs-on: ubuntu-latest
@@ -70,7 +68,6 @@ jobs:
         env:
           IMAGE: ${{ needs.build.outputs.image }}
         run: |
-          set -euo pipefail
           if [[ -z "$IMAGE" ]]; then
             echo "Build produced no image reference. Was it called with container: push?"
             exit 1
