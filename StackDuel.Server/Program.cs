@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.HttpResults;
+using StackDuel.Server;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
@@ -38,7 +39,10 @@ todosApi
 
 app.Run();
 
-public record Todo(int Id, string? Title, DateOnly? DueBy = null, bool IsComplete = false);
+namespace StackDuel.Server
+{
+    public record Todo(int Id, string? Title, DateOnly? DueBy = null, bool IsComplete = false);
 
-[JsonSerializable(typeof(Todo[]))]
-internal partial class AppJsonSerializerContext : JsonSerializerContext { }
+    [JsonSerializable(typeof(Todo[]))]
+    internal sealed partial class AppJsonSerializerContext : JsonSerializerContext { }
+}

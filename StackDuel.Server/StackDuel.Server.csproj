@@ -14,19 +14,4 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
   </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Features\Users\" />
-    <Folder Include="Features\Problems\" />
-    <Folder Include="NewFolder\" />
-    <Folder Include="Platform\Messaging\" />
-    <Folder Include="Platform\ExecutionEngine\" />
-    <Folder Include="Platform\Behaviors\" />
-    <Folder Include="Platform\Http\" />
-    <Folder Include="Platform\Jobs\" />
-    <Folder Include="Platform\Settings\" />
-    <Folder Include="Platform\Pagination\" />
-    <Folder Include="Platform\Storage\" />
-    <Folder Include="Platform\Persistence\" />
-  </ItemGroup>
 </Project>
