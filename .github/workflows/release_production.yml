@@ -1,0 +1,62 @@
+name: Release Production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require the deployed commit to be contained in master
+        run: |
+          set -euo pipefail
+
+          git fetch --no-tags --quiet origin master
+
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "Refusing to deploy $GITHUB_SHA: it is not contained in origin/master."
+            exit 1
+          fi
+
+  build:
+    needs: guard
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      container: push
+      publish-migrator: true
+
+  deploy:
+    needs: build
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      id-token: write
+    secrets: inherit
+    with:
+      environment: Production
+      op-vault: StackDuel-Production
+      container-app: ca-sdapi-prod-centralus-01
+      resource-group: rg-sd-prod-centralus-01
+      image: ${{ needs.build.outputs.image }}
+      jobs-image: ${{ needs.build.outputs.jobs-image }}
+      run-migrations: true

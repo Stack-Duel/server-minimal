@@ -1,48 +1,44 @@
-name: Build and Test
+name: Build
 
 on:
   workflow_call:
     inputs:
+      container:
+        description: "none = skip images, build = build without pushing, push = build, scan and push to GHCR"
+        required: false
+        type: string
+        default: none
+      publish-migrator:
+        description: "Publish the native DbMigrator binary as an artifact"
+        required: false
+        type: boolean
+        default: false
       dotnet-version:
         required: false
         type: string
         default: "11.0.x"
-      verify:
-        required: false
-        type: boolean
-        default: true
-      upload-artifact:
-        required: false
-        type: boolean
-        default: false
-      upload-migration-artifacts:
-        required: false
-        type: boolean
-        default: false
-      container:
-        description: "none = skip Docker entirely, build = build the image without pushing, push = build and push to GHCR"
-        required: false
-        type: string
-        default: none
     outputs:
       image:
-        description: "Fully qualified image reference that was pushed, empty unless container was 'push'"
+        description: "Server image reference that was pushed, empty unless container was 'push'"
         value: ${{ jobs.build.outputs.image }}
-      migrator-image:
-        description: "Fully qualified migrator image reference that was pushed, empty unless container was 'push'"
-        value: ${{ jobs.build.outputs.migrator-image }}
+      jobs-image:
+        description: "Jobs image reference that was pushed, empty unless container was 'push'"
+        value: ${{ jobs.build.outputs.jobs-image }}
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     outputs:
-      image: ${{ steps.image-ref.outputs.pushed }}
-      migrator-image: ${{ steps.image-ref.outputs.migrator-pushed }}
+      image: ${{ steps.image.outputs.pushed }}
+      jobs-image: ${{ steps.image.outputs.jobs-pushed }}
 
     steps:
-      - name: Validate container input
+      - name: Reject an unknown container mode
         if: ${{ !contains(fromJSON('["none", "build", "push"]'), inputs.container) }}
         env:
           CONTAINER: ${{ inputs.container }}
@@ -50,54 +46,57 @@ jobs:
           echo "container must be one of none, build, push. Got '$CONTAINER'."
           exit 1
 
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: ${{ inputs.dotnet-version }}
 
-      - name: Restore dependencies
-        run: dotnet restore StackDuel.slnx
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore Server.slnx
 
       - name: Verify formatting
-        if: ${{ inputs.verify }}
-        run: dotnet format StackDuel.slnx --verify-no-changes --no-restore
+        run: dotnet csharpier check .
 
       - name: Build
-        run: dotnet build StackDuel.slnx --configuration Release --no-restore
+        run: dotnet build Server.slnx --configuration Release --no-restore -warnaserror
 
-      - name: Run tests
-        if: ${{ inputs.verify }}
-        run: dotnet test StackDuel.slnx --configuration Release --no-build --verbosity normal
+      - name: Test
+        run: |
+          set -euo pipefail
 
-      - name: Publish API
-        if: ${{ inputs.upload-artifact }}
-        run: dotnet publish StackDuel.Api/StackDuel.Api.csproj --configuration Release --no-build --output ./publish
+          if ! compgen -G "*.Tests/*.csproj" > /dev/null; then
+            echo "No test projects in the solution yet." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
 
-      - name: Upload API artifact
-        if: ${{ inputs.upload-artifact }}
+          dotnet test Server.slnx --configuration Release --no-build
+
+      - name: Install the native AOT toolchain
+        if: ${{ inputs.publish-migrator }}
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev
+
+      - name: Publish the DbMigrator
+        if: ${{ inputs.publish-migrator }}
+        run: dotnet publish StackDuel.DbMigrator/StackDuel.DbMigrator.csproj --configuration Release --runtime linux-x64 --output ./dbmigrator
+
+      - name: Upload the DbMigrator
+        if: ${{ inputs.publish-migrator }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: webapp
-          path: ./publish
+          name: dbmigrator
+          path: ./dbmigrator/StackDuel.DbMigrator
           if-no-files-found: error
+          retention-days: 7
 
-      - name: Publish the Data CLI
-        if: ${{ inputs.upload-migration-artifacts }}
-        run: dotnet publish StackDuel.Data/StackDuel.Data.csproj --configuration Release --no-build --output ./data-publish
-
-      - name: Upload the Data CLI artifact
-        if: ${{ inputs.upload-migration-artifacts }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: data-cli
-          path: ./data-publish
-          if-no-files-found: error
-
-      - name: Resolve image reference
-        id: image-ref
+      - name: Resolve image tags
+        id: image
         if: ${{ inputs.container != 'none' }}
         env:
           REPOSITORY: ${{ github.repository }}
@@ -105,81 +104,77 @@ jobs:
         run: |
           set -euo pipefail
 
-          registry_path="ghcr.io/$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
-          commit_tag="$registry_path:${GITHUB_SHA}"
+          repository_path="ghcr.io/$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          commit_tag="$repository_path:$GITHUB_SHA"
+          jobs_commit_tag="$repository_path:$GITHUB_SHA-jobs"
 
           tags="$commit_tag"
-          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
-            tags="$tags,$registry_path:main"
-          fi
+          jobs_tags="$jobs_commit_tag"
 
-          migrator_commit_tag="${commit_tag}-migrator"
-
-          migrator_tags="$migrator_commit_tag"
-          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
-            migrator_tags="$migrator_tags,$registry_path:main-migrator"
+          if [[ "$GITHUB_REF" == "refs/heads/master" ]]; then
+            tags="$tags,$repository_path:master"
+            jobs_tags="$jobs_tags,$repository_path:master-jobs"
           fi
 
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
           echo "scan-target=$commit_tag" >> "$GITHUB_OUTPUT"
-          echo "migrator-tags=$migrator_tags" >> "$GITHUB_OUTPUT"
-          echo "migrator-scan-target=$migrator_commit_tag" >> "$GITHUB_OUTPUT"
+          echo "jobs-tags=$jobs_tags" >> "$GITHUB_OUTPUT"
+          echo "jobs-scan-target=$jobs_commit_tag" >> "$GITHUB_OUTPUT"
 
           if [[ "$CONTAINER" == "push" ]]; then
             echo "pushed=$commit_tag" >> "$GITHUB_OUTPUT"
-            echo "migrator-pushed=$migrator_commit_tag" >> "$GITHUB_OUTPUT"
+            echo "jobs-pushed=$jobs_commit_tag" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Set up Docker Buildx
+      - name: Set up Buildx
         if: ${{ inputs.container != 'none' }}
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      - name: Build container image
+      - name: Build the server image
         if: ${{ inputs.container != 'none' }}
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          file: StackDuel.Api/Dockerfile
+          file: StackDuel.Server/Dockerfile
           push: false
           load: true
-          tags: ${{ steps.image-ref.outputs.tags }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=min
+          tags: ${{ steps.image.outputs.tags }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
 
-      - name: Build migrator image
+      - name: Build the jobs image
         if: ${{ inputs.container != 'none' }}
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          file: StackDuel.Api/Dockerfile
-          target: migrator
+          file: StackDuel.Jobs/Dockerfile
           push: false
           load: true
-          tags: ${{ steps.image-ref.outputs.migrator-tags }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=min
+          tags: ${{ steps.image.outputs.jobs-tags }}
+          cache-from: type=gha,scope=jobs
+          cache-to: type=gha,mode=max,scope=jobs
 
-      - name: Scan image for OS and library vulnerabilities
+      - name: Scan the server image
         if: ${{ inputs.container != 'none' }}
         uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
         with:
-          image-ref: ${{ steps.image-ref.outputs.scan-target }}
-          severity: CRITICAL,HIGH
+          image-ref: ${{ steps.image.outputs.scan-target }}
+          severity: CRITICAL
           ignore-unfixed: true
-          exit-code: "0"
+          exit-code: "1"
           format: table
 
-      - name: Scan migrator image for OS and library vulnerabilities
+      - name: Scan the jobs image
         if: ${{ inputs.container != 'none' }}
         uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
         with:
-          image-ref: ${{ steps.image-ref.outputs.migrator-scan-target }}
-          severity: CRITICAL,HIGH
+          image-ref: ${{ steps.image.outputs.jobs-scan-target }}
+          severity: CRITICAL
           ignore-unfixed: true
-          exit-code: "0"
+          exit-code: "1"
           format: table
 
-      - name: Log in to GitHub Container Registry
+      - name: Log in to GHCR
         if: ${{ inputs.container == 'push' }}
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
@@ -187,27 +182,26 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push the scanned image
+      - name: Push the scanned server image
         if: ${{ inputs.container == 'push' }}
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          file: StackDuel.Api/Dockerfile
+          file: StackDuel.Server/Dockerfile
           push: true
-          tags: ${{ steps.image-ref.outputs.tags }}
-          cache-from: type=gha
+          tags: ${{ steps.image.outputs.tags }}
+          cache-from: type=gha,scope=server
           provenance: mode=max
           sbom: true
 
-      - name: Push the scanned migrator image
+      - name: Push the scanned jobs image
         if: ${{ inputs.container == 'push' }}
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          file: StackDuel.Api/Dockerfile
-          target: migrator
+          file: StackDuel.Jobs/Dockerfile
           push: true
-          tags: ${{ steps.image-ref.outputs.migrator-tags }}
-          cache-from: type=gha
+          tags: ${{ steps.image.outputs.jobs-tags }}
+          cache-from: type=gha,scope=jobs
           provenance: mode=max
           sbom: true

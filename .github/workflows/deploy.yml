@@ -1,0 +1,176 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "GitHub environment that holds OP_SERVICE_ACCOUNT_TOKEN"
+        required: true
+        type: string
+      op-vault:
+        description: "1Password vault holding this environment's secrets"
+        required: true
+        type: string
+      container-app:
+        required: true
+        type: string
+      resource-group:
+        required: true
+        type: string
+      image:
+        description: "Server image reference produced by build.yml"
+        required: true
+        type: string
+      jobs-image:
+        description: "Jobs image reference produced by build.yml"
+        required: false
+        type: string
+        default: ""
+      jobs-name-prefix:
+        description: "Container Apps Jobs whose name starts with this are rolled onto jobs-image"
+        required: false
+        type: string
+        default: "caj-sdjobs-"
+      run-migrations:
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    if: ${{ inputs.run-migrations }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download the DbMigrator
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dbmigrator
+          path: ./dbmigrator
+
+      - name: Load secrets from 1Password
+        id: secrets
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        with:
+          export-env: false
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          DB_CONNECTION_STRING: op://${{ inputs.op-vault }}/database/connection-string
+
+      - name: Apply migrations and seed data
+        env:
+          DOTNET_ENVIRONMENT: Production
+          NO_COLOR: "1"
+          ConnectionStrings__DefaultConnection: ${{ steps.secrets.outputs.DB_CONNECTION_STRING }}
+        run: |
+          set -euo pipefail
+
+          chmod +x ./dbmigrator/StackDuel.DbMigrator
+          ./dbmigrator/StackDuel.DbMigrator migrate
+
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: migrate
+    if: ${{ !cancelled() && !failure() }}
+    environment: ${{ inputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Require an image reference
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          if [[ -z "$IMAGE" ]]; then
+            echo "Build produced no image reference. Was build.yml called with container: push?"
+            exit 1
+          fi
+
+      - name: Load secrets from 1Password
+        id: secrets
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        with:
+          export-env: false
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          AZURE_CLIENT_ID: op://${{ inputs.op-vault }}/azure/client-id
+          AZURE_TENANT_ID: op://${{ inputs.op-vault }}/azure/tenant-id
+          AZURE_SUBSCRIPTION_ID: op://${{ inputs.op-vault }}/azure/subscription-id
+
+      - name: Azure login
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with:
+          client-id: ${{ steps.secrets.outputs.AZURE_CLIENT_ID }}
+          tenant-id: ${{ steps.secrets.outputs.AZURE_TENANT_ID }}
+          subscription-id: ${{ steps.secrets.outputs.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Roll the container app onto the new image
+        env:
+          IMAGE: ${{ inputs.image }}
+          CONTAINER_APP: ${{ inputs.container-app }}
+          RESOURCE_GROUP: ${{ inputs.resource-group }}
+        run: |
+          set -euo pipefail
+
+          az containerapp update \
+            --name "$CONTAINER_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$IMAGE" \
+            --output none
+
+      - name: Roll the container app jobs onto the new image
+        if: ${{ inputs.jobs-image != '' }}
+        env:
+          JOBS_IMAGE: ${{ inputs.jobs-image }}
+          RESOURCE_GROUP: ${{ inputs.resource-group }}
+          NAME_PREFIX: ${{ inputs.jobs-name-prefix }}
+        run: |
+          set -euo pipefail
+
+          names=$(az containerapp job list \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "[?starts_with(name, '$NAME_PREFIX')].name" \
+            --output tsv)
+
+          if [[ -z "$names" ]]; then
+            echo "No container app jobs matching $NAME_PREFIX in $RESOURCE_GROUP." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          while read -r name; do
+            az containerapp job update \
+              --name "$name" \
+              --resource-group "$RESOURCE_GROUP" \
+              --image "$JOBS_IMAGE" \
+              --output none
+            echo "Rolled $name onto $JOBS_IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$names"
+
+      - name: Report the deployed revision
+        env:
+          IMAGE: ${{ inputs.image }}
+          CONTAINER_APP: ${{ inputs.container-app }}
+          RESOURCE_GROUP: ${{ inputs.resource-group }}
+        run: |
+          set -euo pipefail
+
+          fqdn=$(az containerapp show \
+            --name "$CONTAINER_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "properties.configuration.ingress.fqdn" \
+            --output tsv)
+
+          {
+            echo "Deployed \`$IMAGE\`"
+            echo ""
+            echo "https://$fqdn"
+          } >> "$GITHUB_STEP_SUMMARY"

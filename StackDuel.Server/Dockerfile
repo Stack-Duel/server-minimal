@@ -21,6 +21,7 @@ RUN apt-get update \
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Directory.Packages.props","."]
+COPY ["Directory.Build.props","."]
 COPY ["StackDuel.Server/StackDuel.Server.csproj","StackDuel.Server/"]
 RUN dotnet restore "./StackDuel.Server/StackDuel.Server.csproj"
 COPY . .
@@ -31,6 +32,7 @@ RUN dotnet build "./StackDuel.Server.csproj" -c $BUILD_CONFIGURATION -o /app/bui
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 RUN dotnet publish "./StackDuel.Server.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=true
+RUN rm -f /app/publish/*.dbg
 
 # This stage is used as the base for the final stage when launching from VS to support debugging in regular mode (Default when not using the Debug configuration)
 FROM base AS aotdebug
@@ -42,7 +44,7 @@ RUN apt-get update \
 USER app
 
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
-FROM ${FINAL_BASE_IMAGE:-mcr.microsoft.com/dotnet/runtime-deps:11.0} AS final
+FROM ${FINAL_BASE_IMAGE:-mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled} AS final
 WORKDIR /app
 EXPOSE 8080
 COPY --from=publish /app/publish .

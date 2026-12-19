@@ -1,4 +1,6 @@
-﻿public interface IAdvisoryLockService
+﻿namespace StackDuel.Kernel.Domain;
+
+public interface IAdvisoryLockService
 {
     Task AcquireUserScopedLockAsync(Guid key, CancellationToken cancellationToken = default);
 
