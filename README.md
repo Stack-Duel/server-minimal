@@ -42,8 +42,27 @@ dotnet user-secrets --project StackDuel.Server set "Auth0:Audience" "https://you
 ```
 
 The audience is the Identifier configured for the API in Auth0. In deployed environments, supply
-the same values as `Auth0__Domain` and `Auth0__Audience`. The `/todos` endpoints require a bearer
-token; the Auth0 domain should be the tenant host name without the `https://` prefix.
+the same values as `Auth0__Domain` and `Auth0__Audience`. The Auth0 domain should be the tenant
+host name without the `https://` prefix.
+
+The API currently has a fixed-window limit of 60 requests per minute per authenticated `sub` or
+anonymous client IP. This limiter is in-process for each API replica. Configure the allowed browser
+origins under `Cors:AllowedOrigins` (or `Cors__AllowedOrigins__0`, etc. in deployment); local
+development allows `http://localhost:3000`, and other environments have no CORS origins by default.
+Unexpected exceptions return generic Problem Details responses while the server logs the exception.
+The security header middleware uses the package's default policy.
+
+## API contract
+
+The server generates its OpenAPI contract at `contracts/openapi/stackduel-api.json` during build.
+This file is the machine-readable API contract; changes to routes or request and response types
+update it.
+
+## Request handling
+
+Commands, queries, domain events, and result contracts live in `StackDuel.Kernel`. Mediator
+generates message dispatch and handler registrations at compile time for Native AOT. Handlers
+return typed result values, which the HTTP layer maps to standard responses.
 
 ## Testing
 

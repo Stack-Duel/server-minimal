@@ -1,3 +1,5 @@
-﻿namespace StackDuel.Kernel.Domain;
+using Mediator;
 
-public interface IDomainEvent;
+namespace StackDuel.Kernel.Domain;
+
+public interface IDomainEvent : INotification;

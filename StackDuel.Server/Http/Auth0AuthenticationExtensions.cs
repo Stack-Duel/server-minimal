@@ -32,7 +32,9 @@ public static class Auth0AuthenticationExtensions
                 {
                     ValidateAudience = true,
                     ValidateIssuerSigningKey = true,
+                    NameClaimType = "sub",
                 };
+                options.MapInboundClaims = false;
             });
 
         services.AddAuthorization();
