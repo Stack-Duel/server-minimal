@@ -255,3 +255,9 @@ csharp_style_prefer_top_level_statements = false:none
 [*Tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1711.severity = none
+
+[StackDuel.Kernel/Domain/Entity.cs]
+dotnet_diagnostic.S3875.severity = none
+
+[StackDuel.DbMigrator/Migrations/DatabaseUpgrader.cs]
+dotnet_diagnostic.S2077.severity = none
