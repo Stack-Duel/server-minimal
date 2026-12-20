@@ -11,7 +11,7 @@ internal static class EntraAccessToken
     {
         try
         {
-            AccessToken token = new DefaultAzureCredential().GetToken(
+            var token = new DefaultAzureCredential().GetToken(
                 new TokenRequestContext([PostgresFlexibleServerScope])
             );
 

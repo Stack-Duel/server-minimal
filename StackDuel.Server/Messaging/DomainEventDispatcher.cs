@@ -7,7 +7,7 @@ public sealed class DomainEventDispatcher(Mediator.IPublisher publisher) : IDoma
 {
     public async ValueTask DispatchAsync(IEnumerable<IDomainEvent> domainEvents, CancellationToken cancellationToken)
     {
-        foreach (IDomainEvent domainEvent in domainEvents)
-            await publisher.Publish(domainEvent, cancellationToken);
+        foreach (var domainEvent in domainEvents)
+            await publisher.Publish((object)domainEvent, cancellationToken);
     }
 }

@@ -40,7 +40,7 @@ internal static class UserProfileValidation
         if (request.ImageUrl is { Length: > 2048 })
             errors[nameof(request.ImageUrl)] = ["ImageUrl must be 2048 characters or fewer."];
         else if (request.ImageUrl is { Length: > 0 } imageUrl &&
-                 (!Uri.TryCreate(imageUrl, UriKind.Absolute, out Uri? uri) ||
+                 (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri) ||
                   (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)))
             errors[nameof(request.ImageUrl)] = ["ImageUrl must be an absolute HTTP or HTTPS URL."];
 

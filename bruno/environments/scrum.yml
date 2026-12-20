@@ -1,0 +1,4 @@
+name: Scrum
+variables:
+  - name: baseUrl
+    value: "{{process.env.SCRUM_BASE_URL}}"

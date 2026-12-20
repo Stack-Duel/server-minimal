@@ -369,3 +369,8 @@ FodyWeavers.xsd
 
 # Test runner output
 TestResults/
+
+# Environment files
+**/.env
+**/.env.*
+!**/.env.example

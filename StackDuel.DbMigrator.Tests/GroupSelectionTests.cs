@@ -8,7 +8,7 @@ public class GroupSelectionTests
     [Fact]
     public void TryResolve_WithNoNamesSelectsEveryAllowedGroup()
     {
-        bool resolved = GroupSelection.TryResolve([], ScriptGroups.All, out IReadOnlyList<ScriptGroup> selected);
+        bool resolved = GroupSelection.TryResolve([], ScriptGroups.All, out var selected);
 
         Assert.True(resolved);
         Assert.Equal(ScriptGroups.All, selected);
@@ -20,7 +20,7 @@ public class GroupSelectionTests
         bool resolved = GroupSelection.TryResolve(
             ["SCHEMA"],
             ScriptGroups.All,
-            out IReadOnlyList<ScriptGroup> selected
+            out var selected
         );
 
         Assert.True(resolved);
@@ -33,7 +33,7 @@ public class GroupSelectionTests
         bool resolved = GroupSelection.TryResolve(
             ["reference", "schema"],
             ScriptGroups.All,
-            out IReadOnlyList<ScriptGroup> selected
+            out var selected
         );
 
         Assert.True(resolved);
@@ -46,7 +46,7 @@ public class GroupSelectionTests
         bool resolved = GroupSelection.TryResolve(
             ["nonsense"],
             ScriptGroups.All,
-            out IReadOnlyList<ScriptGroup> selected
+            out var selected
         );
 
         Assert.False(resolved);
@@ -56,7 +56,7 @@ public class GroupSelectionTests
     [Fact]
     public void TryResolve_FailsWhenTheGroupIsRealButNotAllowedHere()
     {
-        bool resolved = GroupSelection.TryResolve(["dev"], ScriptGroups.All, out IReadOnlyList<ScriptGroup> selected);
+        bool resolved = GroupSelection.TryResolve(["dev"], ScriptGroups.All, out var selected);
 
         Assert.False(resolved);
         Assert.Empty(selected);
@@ -68,7 +68,7 @@ public class GroupSelectionTests
         bool resolved = GroupSelection.TryResolve(
             ["schema", "schema"],
             ScriptGroups.All,
-            out IReadOnlyList<ScriptGroup> selected
+            out var selected
         );
 
         Assert.True(resolved);

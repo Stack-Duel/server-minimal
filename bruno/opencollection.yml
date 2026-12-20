@@ -1,23 +1,33 @@
+opencollection: "1.0.0"
+
 info:
   name: StackDuel API
-  version: "1"
+  version: "1.0.0"
 
 request:
+  variables:
+    - name: baseUrl
+      value: http://localhost:5262
+    - name: profileUsername
+      value: example-player
   auth:
     type: oauth2
-    flow: implicit
+    flow: authorization_code
     authorizationUrl: "https://{{process.env.AUTH0_DOMAIN}}/authorize?audience={{process.env.AUTH0_AUDIENCE}}"
+    accessTokenUrl: "https://{{process.env.AUTH0_DOMAIN}}/oauth/token"
     callbackUrl: "{{process.env.AUTH0_CALLBACK_URL}}"
     credentials:
       clientId: "{{process.env.AUTH0_CLIENT_ID}}"
+      placement: body
     scope: openid profile email
-    state: ""
+    pkce: {}
     tokenConfig:
-      id: credentials
+      id: auth0_access_token
       placement:
         header: Bearer
-
-bundled: false
+    settings:
+      autoFetchToken: true
+      autoRefreshToken: false
 
 extensions:
   bruno:

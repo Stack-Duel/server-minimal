@@ -21,7 +21,7 @@ internal static class GroupSelection
 
         foreach (string name in requestedNames)
         {
-            ScriptGroup? match = allowed.FirstOrDefault(group =>
+            var match = allowed.FirstOrDefault(group =>
                 group.Name.Equals(name, StringComparison.OrdinalIgnoreCase)
             );
 

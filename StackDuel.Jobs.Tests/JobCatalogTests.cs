@@ -41,7 +41,7 @@ public class JobCatalogTests
 
         JobCatalog.Register(services);
 
-        using ServiceProvider provider = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider();
 
         return [.. provider.GetServices<IJob>()];
     }

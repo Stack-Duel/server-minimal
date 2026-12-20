@@ -26,7 +26,7 @@ internal static class MigrateCommand
                 !GroupSelection.TryResolve(
                     parseResult.GetValue(SharedOptions.Groups) ?? [],
                     ScriptGroups.All,
-                    out IReadOnlyList<ScriptGroup> groups
+                    out var groups
                 )
             )
                 return UpgradeRunner.Failure;

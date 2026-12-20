@@ -22,9 +22,9 @@ public sealed class HarnessTests(PostgresFixture postgres) : IDisposable
     [Fact]
     public async Task ApiHost_ServesRequests()
     {
-        using HttpClient client = _factory.CreateClient();
+        using var client = _factory.CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("/not-a-route", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/not-a-route", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

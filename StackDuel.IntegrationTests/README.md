@@ -1,10 +1,11 @@
 # StackDuel.IntegrationTests
 
-End-to-end tests against the real API and a real Postgres instance. No mocks.
+End-to-end coverage for the API, with database-backed tests against Postgres and isolated profile
+API tests that use a test authentication handler. The profile API tests do not start Postgres.
 
-Requires Docker. `PostgresFixture` starts a `postgres:18-alpine` container through Testcontainers,
-so the suite fails fast on a machine without a running daemon. Unit tests have no such
-requirement, which is why the two suites are separate projects.
+Postgres-backed tests require Docker. `PostgresFixture` starts a `postgres:18-alpine` container
+through Testcontainers. The isolated profile API tests need no database. Unit tests have no
+container requirement, which is why they live in separate projects.
 
 ## Running
 
@@ -72,12 +73,8 @@ assert on, so a change to sample data cannot break an unrelated test.
 
 ## What is covered
 
-`HarnessTests` proves the plumbing, not the domain: the migrated database accepts connections, and
-the API host boots and routes a request. Nothing asserts on application behaviour yet, because
-there is none to assert on.
-
-The project cannot be left with no tests at all. xUnit reports "Zero tests ran" and exit code 8,
-which a solution-wide `dotnet test` currently tolerates but should not be relied on.
+`HarnessTests` covers database and host plumbing. `ProfileEndpointTests` covers current profile-route
+authentication and input validation behavior. These tests don't claim persisted profile behavior.
 
 ## Known gaps
 
@@ -85,5 +82,15 @@ which a solution-wide `dotnet test` currently tolerates but should not be relied
 through the `InternalsVisibleTo` item in `StackDuel.Server.csproj`, which names this assembly. A
 rename of this project must update that item.
 
-The API serves a hardcoded `sampleTodos` array and reads nothing from the database. Real endpoint
-tests belong here once it does.
+The API has not connected profile persistence to the database yet. Database-backed profile behavior
+tests can be added when persistence is implemented.
+
+## Profile API tests
+
+`ProfileEndpointTests` exercises the authentication and validation paths for the profile route
+scaffolds using `ProfileApiFactory`. Profile persistence is not wired yet, so valid requests reach
+the handler and receive its not-implemented result. Run this class without starting Docker:
+
+```bash
+dotnet test StackDuel.IntegrationTests/StackDuel.IntegrationTests.csproj --filter-class StackDuel.IntegrationTests.Users.ProfileEndpointTests
+```

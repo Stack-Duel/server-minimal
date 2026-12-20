@@ -9,7 +9,7 @@ internal static class EmbeddedScriptSource
 {
     public static IReadOnlyList<SqlScript> Load(ScriptGroup group)
     {
-        Assembly assembly = group.ScriptAssembly;
+        var assembly = group.ScriptAssembly;
 
         return
         [
@@ -25,7 +25,7 @@ internal static class EmbeddedScriptSource
 
     private static SqlScript Read(Assembly assembly, string resourceName, string scriptName)
     {
-        using Stream stream = assembly.GetManifestResourceStream(resourceName)
+        using var stream = assembly.GetManifestResourceStream(resourceName)
             ?? throw new InvalidOperationException($"Embedded script '{resourceName}' could not be opened.");
 
         SqlScriptOptions options = new()

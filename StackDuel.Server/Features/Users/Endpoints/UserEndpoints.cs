@@ -12,7 +12,7 @@ public static class UserEndpoints
 {
     public static IEndpointRouteBuilder MapUserEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        RouteGroupBuilder users = endpoints.MapGroup("/users").WithTags("Users").RequireRateLimiting("api");
+        var users = endpoints.MapGroup("/users").WithTags("Users").RequireRateLimiting("api");
 
         users.MapGet("/{username}", GetPublicProfile)
             .AllowAnonymous()
@@ -21,7 +21,7 @@ public static class UserEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status501NotImplemented);
 
-        RouteGroupBuilder me = endpoints
+        var me = endpoints
             .MapGroup("/me")
             .WithTags("Users")
             .RequireAuthorization()

@@ -1,0 +1,4 @@
+name: Staging
+variables:
+  - name: baseUrl
+    value: "{{process.env.STAGING_BASE_URL}}"
