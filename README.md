@@ -12,9 +12,9 @@ Azure Container Apps.
 | `StackDuel.Jobs`             | One AOT console app holding every background job. See [workflows](.github/workflows/README.md). |
 | `StackDuel.DbMigrator`       | Schema, reference data, and seeding CLI. See [its README](StackDuel.DbMigrator/README.md).      |
 | `StackDuel.TestCommon`       | Shared test helpers, including `SutProvider`. See [its README](StackDuel.TestCommon/README.md). |
-| `StackDuel.Kernel.Tests`      | Tests for the domain primitives.                                                                |
-| `StackDuel.Server.Tests`      | Unit tests mirroring `StackDuel.Server/Features/`.                                              |
-| `StackDuel.Jobs.Tests`        | Job registration and job behaviour.                                                             |
+| `StackDuel.Kernel.Tests`     | Tests for the domain primitives.                                                                |
+| `StackDuel.Server.Tests`     | Unit tests mirroring `StackDuel.Server/Features/`.                                              |
+| `StackDuel.Jobs.Tests`       | Job registration and job behaviour.                                                             |
 | `StackDuel.IntegrationTests` | API tests against real Postgres. See [its README](StackDuel.IntegrationTests/README.md).        |
 
 ## Getting started
@@ -67,6 +67,46 @@ by hand.
 One version is pinned deliberately and will break if bumped carelessly:
 
 - `NSubstitute` is held below 6.0.0 by AutoFixture 4.18.1.
+
+### Coverage
+
+Coverage comes from the `dotnet-coverage` tool in `dotnet-tools.json`, which wraps the whole test
+run and writes one report:
+
+```bash
+dotnet build Server.slnx --configuration Release
+dotnet dotnet-coverage collect "dotnet test Server.slnx --configuration Release --no-build" -f xml -o coverage.xml
+```
+
+### Coverage percentage
+
+The threshold is not set in this repository. SonarCloud enforces it through the quality gate on
+the project, under Quality Gates, where the default condition is coverage on new code below 80
+percent. `sonar.qualitygate.wait` is set to `true` in `SonarQube.Analysis.xml`, so the workflow
+blocks until SonarCloud reports the gate result and fails the check when the gate fails.
+
+### Sonar Setup
+
+No secret is required. The workflow uses secretless analysis: `SonarSource/sonarqube-auth-action`
+exchanges the GitHub OIDC token for a SonarCloud token that lives 30 minutes and is scoped to
+this project, then exports it as `SONAR_TOKEN` for the scanner steps. That is why the job
+declares `id-token: write`.
+
+Three things must be true before the first run:
+
+1. A SonarCloud organization admin enables Administration, Organization settings, Analysis,
+   Enable secretless analysis for GitHub Actions.
+2. The SonarQube Cloud GitHub App is installed and this repository is bound to the project.
+   Pull request comments come from that app, not from the workflow.
+3. `SonarSource/sonarqube-auth-action` is added to the repository Actions allowlist, since
+   only GitHub-owned actions and an approved list of third-party actions can run here.
+
+Confirm the project key and organization in `.github/workflows/sonarcloud.yml` match the
+SonarCloud project.
+
+Secretless analysis does not cover pull requests from forks, which cannot use OIDC. The job
+skips those rather than failing. A long-lived `SONAR_TOKEN` secret would not help: fork
+pull requests cannot read secrets either.
 
 ## Formatting
 

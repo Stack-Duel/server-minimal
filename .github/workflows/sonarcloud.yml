@@ -1,0 +1,79 @@
+name: SonarCloud
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: sonarcloud-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore Server.slnx
+
+      - name: Authenticate to SonarCloud
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+
+      - name: Begin analysis
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+
+          pull_request_args=()
+
+          if [[ -n "${PR_NUMBER:-}" ]]; then
+            pull_request_args+=("/d:sonar.pullrequest.key=$PR_NUMBER")
+            pull_request_args+=("/d:sonar.pullrequest.branch=$PR_HEAD")
+            pull_request_args+=("/d:sonar.pullrequest.base=$PR_BASE")
+          fi
+
+          dotnet sonarscanner begin \
+            /k:"Stack-Duel_server-minimal" \
+            /o:"stack-duel" \
+            /s:"$GITHUB_WORKSPACE/SonarQube.Analysis.xml" \
+            /d:sonar.token="$SONAR_TOKEN" \
+            "${pull_request_args[@]}"
+
+      - name: Build
+        run: dotnet build Server.slnx --configuration Release --no-restore -warnaserror
+
+      - name: Test with coverage
+        run: |
+          dotnet dotnet-coverage collect \
+            "dotnet test Server.slnx --configuration Release --no-build" \
+            -f xml \
+            -o coverage.xml
+
+      - name: End analysis
+        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
