@@ -5,52 +5,29 @@ namespace StackDuel.DbMigrator.Tests;
 public class ConnectionStringResolverTests
 {
     private const string EnvironmentVariable = "ConnectionStrings__DefaultConnection";
+    private const string FromEnvironment = "Host=from-environment;Database=stackduel;Username=postgres;Password=secret";
+    private const string FromCommandLine = "Host=explicit;Database=stackduel;Username=postgres;Password=secret";
 
     [Fact]
     public void Resolve_ReturnsACommandLineConnectionThatAlreadyHasAPassword()
     {
-        const string connectionString = "Host=localhost;Database=stackduel;Username=postgres;Password=secret";
-
-        Assert.Equal(connectionString, ConnectionStringResolver.Resolve(connectionString));
+        Assert.Equal(FromCommandLine, ConnectionStringResolver.Resolve(FromCommandLine));
     }
 
     [Fact]
     public void Resolve_PrefersTheCommandLineOverTheEnvironment()
     {
-        const string fromCommandLine = "Host=explicit;Database=stackduel;Username=postgres;Password=secret";
-        string? original = Environment.GetEnvironmentVariable(EnvironmentVariable);
+        using EnvironmentVariableScope environment = new(EnvironmentVariable, FromEnvironment);
 
-        try
-        {
-            Environment.SetEnvironmentVariable(
-                EnvironmentVariable,
-                "Host=from-environment;Database=other;Username=postgres;Password=secret"
-            );
-
-            Assert.Equal(fromCommandLine, ConnectionStringResolver.Resolve(fromCommandLine));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(EnvironmentVariable, original);
-        }
+        Assert.Equal(FromCommandLine, ConnectionStringResolver.Resolve(FromCommandLine));
     }
 
     [Fact]
     public void Resolve_FallsBackToTheEnvironmentWhenNoConnectionIsPassed()
     {
-        const string fromEnvironment = "Host=from-environment;Database=stackduel;Username=postgres;Password=secret";
-        string? original = Environment.GetEnvironmentVariable(EnvironmentVariable);
+        using EnvironmentVariableScope environment = new(EnvironmentVariable, FromEnvironment);
 
-        try
-        {
-            Environment.SetEnvironmentVariable(EnvironmentVariable, fromEnvironment);
-
-            Assert.Equal(fromEnvironment, ConnectionStringResolver.Resolve(null));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(EnvironmentVariable, original);
-        }
+        Assert.Equal(FromEnvironment, ConnectionStringResolver.Resolve(null));
     }
 
     [Theory]
@@ -58,18 +35,8 @@ public class ConnectionStringResolverTests
     [InlineData("   ")]
     public void Resolve_TreatsABlankCommandLineValueAsAbsent(string fromCommandLine)
     {
-        const string fromEnvironment = "Host=from-environment;Database=stackduel;Username=postgres;Password=secret";
-        string? original = Environment.GetEnvironmentVariable(EnvironmentVariable);
+        using EnvironmentVariableScope environment = new(EnvironmentVariable, FromEnvironment);
 
-        try
-        {
-            Environment.SetEnvironmentVariable(EnvironmentVariable, fromEnvironment);
-
-            Assert.Equal(fromEnvironment, ConnectionStringResolver.Resolve(fromCommandLine));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(EnvironmentVariable, original);
-        }
+        Assert.Equal(FromEnvironment, ConnectionStringResolver.Resolve(fromCommandLine));
     }
 }
