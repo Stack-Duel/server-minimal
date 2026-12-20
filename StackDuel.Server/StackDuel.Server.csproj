@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="StackDuel.IntegrationTests" />
+    <InternalsVisibleTo Include="StackDuel.Server.Tests" />
   </ItemGroup>
 
   <ItemGroup>

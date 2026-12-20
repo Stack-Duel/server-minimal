@@ -1,9 +1,20 @@
 <Solution>
-  <Project Path="StackDuel.DbMigrator/StackDuel.DbMigrator.csproj" Id="c566f45d-850c-4a29-b98c-ccf0390ea837" />
+  <Project
+    Path="StackDuel.DbMigrator/StackDuel.DbMigrator.csproj"
+    Id="c566f45d-850c-4a29-b98c-ccf0390ea837"
+  />
   <Project Path="StackDuel.IntegrationTests/StackDuel.IntegrationTests.csproj" />
+  <Project Path="StackDuel.Jobs.Tests/StackDuel.Jobs.Tests.csproj" />
   <Project Path="StackDuel.Jobs/StackDuel.Jobs.csproj" Id="8a1f4c62-5d93-4f71-9e24-7b0c3a5d81ef" />
-  <Project Path="StackDuel.Kernel/StackDuel.Kernel.csproj" Id="7e9d736d-5bb8-4d2c-b52b-2f846b44706b" />
-  <Project Path="StackDuel.Server/StackDuel.Server.csproj" Id="3f923287-77b8-469f-800f-1ca9c0858c79" />
+  <Project Path="StackDuel.Kernel.Tests/StackDuel.Kernel.Tests.csproj" />
+  <Project
+    Path="StackDuel.Kernel/StackDuel.Kernel.csproj"
+    Id="7e9d736d-5bb8-4d2c-b52b-2f846b44706b"
+  />
+  <Project Path="StackDuel.Server.Tests/StackDuel.Server.Tests.csproj" />
+  <Project
+    Path="StackDuel.Server/StackDuel.Server.csproj"
+    Id="3f923287-77b8-469f-800f-1ca9c0858c79"
+  />
   <Project Path="StackDuel.TestCommon/StackDuel.TestCommon.csproj" />
-  <Project Path="StackDuel.UnitTests/StackDuel.UnitTests.csproj" Id="18612593-d187-4cb4-a84f-ce920745742e" />
 </Solution>

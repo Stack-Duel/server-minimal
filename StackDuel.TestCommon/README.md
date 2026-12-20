@@ -1,6 +1,6 @@
 # StackDuel.TestCommon
 
-Shared test helpers. Referenced by `StackDuel.UnitTests` and `StackDuel.IntegrationTests`.
+Shared test helpers. Referenced by every test project.
 
 ## SutProvider
 

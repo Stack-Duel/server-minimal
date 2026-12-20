@@ -1,7 +1,7 @@
 using NSubstitute;
 using StackDuel.TestCommon.AutoFixture;
 
-namespace StackDuel.UnitTests;
+namespace StackDuel.Server.Tests;
 
 public interface IGreetingSource
 {

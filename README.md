@@ -1,16 +1,20 @@
 # server-minimal
 
-StackDuel API, background jobs, and database tooling. Built for .NET 11 with published native AOT support.
+StackDuel API, background jobs, and database tooling. .NET 11, published native AOT, deployed to
+Azure Container Apps.
+
+## Projects
 
 | Project                      | What it is                                                                                      |
 | ---------------------------- | ----------------------------------------------------------------------------------------------- |
 | `StackDuel.Server`           | The API. Minimal APIs, AOT published.                                                           |
 | `StackDuel.Kernel`           | Domain primitives: aggregates, entities, repository and unit-of-work contracts.                 |
-| `StackDuel.Features`         | Feature implementations. Not yet in `Server.slnx`.                                              |
 | `StackDuel.Jobs`             | One AOT console app holding every background job. See [workflows](.github/workflows/README.md). |
 | `StackDuel.DbMigrator`       | Schema, reference data, and seeding CLI. See [its README](StackDuel.DbMigrator/README.md).      |
 | `StackDuel.TestCommon`       | Shared test helpers, including `SutProvider`. See [its README](StackDuel.TestCommon/README.md). |
-| `StackDuel.UnitTests`        | Domain and feature tests. No I/O.                                                               |
+| `StackDuel.Kernel.Tests`      | Tests for the domain primitives.                                                                |
+| `StackDuel.Server.Tests`      | Unit tests mirroring `StackDuel.Server/Features/`.                                              |
+| `StackDuel.Jobs.Tests`        | Job registration and job behaviour.                                                             |
 | `StackDuel.IntegrationTests` | API tests against real Postgres. See [its README](StackDuel.IntegrationTests/README.md).        |
 
 ## Getting started
@@ -37,7 +41,7 @@ dotnet test Server.slnx
 
 Tests run on [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro)
 rather than VSTest, selected by `global.json`. Each test project is its own executable, so
-`./StackDuel.UnitTests/bin/Release/net11.0/StackDuel.UnitTests` runs the suite directly with no
+`./StackDuel.Kernel.Tests/bin/Release/net11.0/StackDuel.Kernel.Tests` runs that suite directly with no
 SDK involvement.
 
 Unit tests need nothing beyond the SDK. Integration tests need Docker.
@@ -60,9 +64,8 @@ reference in the project. Project templates do not do this: `dotnet new` copies 
 never sees `Directory.Packages.props`, so a scaffolded test project needs its version lifted out
 by hand.
 
-Two versions are pinned deliberately and will break if bumped carelessly:
+One version is pinned deliberately and will break if bumped carelessly:
 
-- `xunit.v3.extensibility.core` must exactly match the `xunit.v3.*.mtp-v2` runner version.
 - `NSubstitute` is held below 6.0.0 by AutoFixture 4.18.1.
 
 ## Formatting
