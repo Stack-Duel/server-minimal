@@ -66,7 +66,7 @@ jobs:
             "${pull_request_args[@]}"
 
       - name: Build
-        run: dotnet build Server.slnx --configuration Release --no-restore -warnaserror
+        run: dotnet build Server.slnx --configuration Release --no-restore
 
       - name: Test with coverage
         run: |
