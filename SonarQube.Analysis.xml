@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<SonarQubeAnalysisProperties xmlns="http://www.sonarsource.com/msbuild/integration/2015/1">
+  <Property Name="sonar.host.url">https://sonarcloud.io</Property>
+  <Property Name="sonar.qualitygate.wait">true</Property>
+
+  <Property Name="sonar.cs.vscoveragexml.reportsPaths">coverage.xml</Property>
+
+  <Property Name="sonar.exclusions">**/bin/**,**/obj/**,**/Migrations/**,**/*.sql</Property>
+  <Property Name="sonar.coverage.exclusions"
+    >**/Program.cs,StackDuel.TestCommon/**,**/*Tests/**</Property>
+  <Property Name="sonar.cpd.exclusions">**/*Tests/**</Property>
+</SonarQubeAnalysisProperties>

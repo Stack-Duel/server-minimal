@@ -363,3 +363,9 @@ MigrationBackup/
 FodyWeavers.xsd
 # Launch profiles in test projects: the Web SDK regenerates these and they are never used
 *Tests/Properties/launchSettings.json
+
+# SonarScanner for .NET working directory
+.sonarqube/
+
+# Test runner output
+TestResults/
