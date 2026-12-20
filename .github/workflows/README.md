@@ -36,8 +36,9 @@ Already applied to `Stack-Duel/server-minimal`:
 - Rulesets: `master` (PR with 1 approval, code owner review, thread resolution, required
   `build / build` check, no force push, no deletion), `release/**` (no creation, deletion or
   force push), and all tags (no deletion or force push). Org admins can bypass.
-- Actions restricted to GitHub-owned plus the six third-party actions pinned in these
-  workflows by SHA, with SHA pinning required and a read-only default workflow token.
+- Actions restricted to GitHub-owned plus the eight third-party actions pinned in these
+  workflows by SHA, with SHA pinning required and a read-only default workflow token. The
+  allowlist is repository level, under Settings, Actions, General.
 - Workflow runs from external contributors require approval.
 - Secret scanning, push protection, Dependabot alerts, Dependabot security updates, and
   private vulnerability reporting are on.
