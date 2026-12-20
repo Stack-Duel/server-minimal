@@ -11,7 +11,12 @@ public sealed class StackDuelApiFactory(PostgresFixture postgres) : WebApplicati
         builder.UseEnvironment("Development");
         builder.ConfigureAppConfiguration(configuration =>
             configuration.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = postgres.ConnectionString }
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:DefaultConnection"] = postgres.ConnectionString,
+                    ["Auth0:Domain"] = "stackduel-test.auth0.com",
+                    ["Auth0:Audience"] = "https://api.stackduel.test",
+                }
             )
         );
     }

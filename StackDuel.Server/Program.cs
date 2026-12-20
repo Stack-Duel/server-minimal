@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.HttpResults;
+using StackDuel.Server.Http;
 using StackDuel.Server;
 
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -9,10 +10,15 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
 });
 
+builder.Services.AddAuth0(builder.Configuration);
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -28,7 +34,7 @@ Todo[] sampleTodos =
     new(5, "Clean the car", DateOnly.FromDateTime(DateTime.Now.AddDays(2))),
 ];
 
-var todosApi = app.MapGroup("/todos");
+var todosApi = app.MapGroup("/todos").RequireAuthorization();
 todosApi.MapGet("/", () => sampleTodos).WithName("GetTodos");
 
 todosApi

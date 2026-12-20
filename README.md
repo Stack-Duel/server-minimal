@@ -33,6 +33,18 @@ dotnet run --project StackDuel.DbMigrator -- migrate --create-database
 dotnet run --project StackDuel.Server
 ```
 
+The API validates Auth0 access tokens. Configure the Auth0 tenant domain and API audience with
+User Secrets before running the server:
+
+```bash
+dotnet user-secrets --project StackDuel.Server set "Auth0:Domain" "your-tenant.us.auth0.com"
+dotnet user-secrets --project StackDuel.Server set "Auth0:Audience" "https://your-api-identifier"
+```
+
+The audience is the Identifier configured for the API in Auth0. In deployed environments, supply
+the same values as `Auth0__Domain` and `Auth0__Audience`. The `/todos` endpoints require a bearer
+token; the Auth0 domain should be the tenant host name without the `https://` prefix.
+
 ## Testing
 
 ```bash
