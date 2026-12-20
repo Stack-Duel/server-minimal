@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if ! compgen -G "*.Tests/*.csproj" > /dev/null; then
+          if ! compgen -G "*Tests/*.csproj" > /dev/null; then
             echo "No test projects in the solution yet." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
