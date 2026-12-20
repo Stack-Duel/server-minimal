@@ -1,0 +1,64 @@
+name: SonarCloud
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonarcloud-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore Server.slnx
+
+      - name: Begin analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dotnet sonarscanner begin \
+            /k:"Stack-Duel_server-minimal" \
+            /o:"stack-duel" \
+            /s:"$GITHUB_WORKSPACE/SonarQube.Analysis.xml" \
+            /d:sonar.token="$SONAR_TOKEN"
+
+      - name: Build
+        run: dotnet build Server.slnx --configuration Release --no-restore -warnaserror
+
+      - name: Test with coverage
+        run: |
+          dotnet dotnet-coverage collect \
+            "dotnet test Server.slnx --configuration Release --no-build" \
+            -f xml \
+            -o coverage.xml
+
+      - name: End analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
