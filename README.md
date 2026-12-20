@@ -12,9 +12,9 @@ Azure Container Apps.
 | `StackDuel.Jobs`             | One AOT console app holding every background job. See [workflows](.github/workflows/README.md). |
 | `StackDuel.DbMigrator`       | Schema, reference data, and seeding CLI. See [its README](StackDuel.DbMigrator/README.md).      |
 | `StackDuel.TestCommon`       | Shared test helpers, including `SutProvider`. See [its README](StackDuel.TestCommon/README.md). |
-| `StackDuel.Kernel.Tests`      | Tests for the domain primitives.                                                                |
-| `StackDuel.Server.Tests`      | Unit tests mirroring `StackDuel.Server/Features/`.                                              |
-| `StackDuel.Jobs.Tests`        | Job registration and job behaviour.                                                             |
+| `StackDuel.Kernel.Tests`     | Tests for the domain primitives.                                                                |
+| `StackDuel.Server.Tests`     | Unit tests mirroring `StackDuel.Server/Features/`.                                              |
+| `StackDuel.Jobs.Tests`       | Job registration and job behaviour.                                                             |
 | `StackDuel.IntegrationTests` | API tests against real Postgres. See [its README](StackDuel.IntegrationTests/README.md).        |
 
 ## Getting started
@@ -68,21 +68,6 @@ One version is pinned deliberately and will break if bumped carelessly:
 
 - `NSubstitute` is held below 6.0.0 by AutoFixture 4.18.1.
 
-## Code quality
-
-SonarCloud analyses every pull request and every push to master via
-`.github/workflows/sonarcloud.yml`. Analysis settings live in `SonarQube.Analysis.xml` at the
-repository root, which the scanner reads through its `/s:` flag.
-
-Two values cannot live in that file and stay on the command line in the workflow, because the
-scanner rejects them when they appear in the settings file:
-
-- `/k:` the project key
-- `/o:` the organization
-
-Everything else belongs in `SonarQube.Analysis.xml`: exclusions, coverage report paths, and the
-quality gate wait.
-
 ### Coverage
 
 Coverage comes from the `dotnet-coverage` tool in `dotnet-tools.json`, which wraps the whole test
@@ -93,10 +78,6 @@ dotnet build Server.slnx --configuration Release
 dotnet dotnet-coverage collect "dotnet test Server.slnx --configuration Release --no-build" -f xml -o coverage.xml
 ```
 
-That produces Visual Studio coverage XML, which `sonar.cs.vscoveragexml.reportsPaths` consumes. No
-coverage package is referenced by any test project; the tool instruments the test processes from
-outside.
-
 ### Coverage percentage
 
 The threshold is not set in this repository. SonarCloud enforces it through the quality gate on
@@ -104,7 +85,7 @@ the project, under Quality Gates, where the default condition is coverage on new
 percent. `sonar.qualitygate.wait` is set to `true` in `SonarQube.Analysis.xml`, so the workflow
 blocks until SonarCloud reports the gate result and fails the check when the gate fails.
 
-### Setup still required
+### Sonar Setup
 
 Add a `SONAR_TOKEN` repository secret from SonarCloud. Confirm the project key and organization in
 `.github/workflows/sonarcloud.yml` match the SonarCloud project before the first run.
