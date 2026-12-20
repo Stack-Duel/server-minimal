@@ -68,17 +68,6 @@ One version is pinned deliberately and will break if bumped carelessly:
 
 - `NSubstitute` is held below 6.0.0 by AutoFixture 4.18.1.
 
-### Why the analysis build drops -warnaserror
-
-The scanner injects Sonar's Roslyn analyzers into the build, and their findings arrive as
-warnings. Building with `-warnaserror` inside the analysis job turns every one of them into a
-build error, which is not what the job is for: Sonar findings are meant to reach SonarCloud and be
-judged by the quality gate.
-
-`build / build` still builds with `-warnaserror`, so the repository's own analyzer policy is
-enforced exactly as before. Only the Sonar job relaxes it, which also stops a future scanner
-release adding a rule from breaking CI.
-
 ### Coverage
 
 Coverage comes from the `dotnet-coverage` tool in `dotnet-tools.json`, which wraps the whole test
