@@ -37,7 +37,7 @@ todosApi
     )
     .WithName("GetTodoById");
 
-app.Run();
+await app.RunAsync();
 
 namespace StackDuel.Server
 {
