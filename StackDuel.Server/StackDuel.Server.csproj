@@ -23,7 +23,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="NewFolder\" />
     <Folder Include="Persistence\" />
-    <Folder Include="Users\Endpoints\" />
+    <Folder Include="Features\Users\Domain\Exceptions\" />
+    <Folder Include="Features\Users\Endpoints\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StackDuel.Kernel\StackDuel.Kernel.csproj" />
   </ItemGroup>
 </Project>
