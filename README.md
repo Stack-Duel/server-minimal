@@ -87,8 +87,26 @@ blocks until SonarCloud reports the gate result and fails the check when the gat
 
 ### Sonar Setup
 
-Add a `SONAR_TOKEN` repository secret from SonarCloud. Confirm the project key and organization in
-`.github/workflows/sonarcloud.yml` match the SonarCloud project before the first run.
+No secret is required. The workflow uses secretless analysis: `SonarSource/sonarqube-auth-action`
+exchanges the GitHub OIDC token for a SonarCloud token that lives 30 minutes and is scoped to
+this project, then exports it as `SONAR_TOKEN` for the scanner steps. That is why the job
+declares `id-token: write`.
+
+Three things must be true before the first run:
+
+1. A SonarCloud organization admin enables Administration, Organization settings, Analysis,
+   Enable secretless analysis for GitHub Actions.
+2. The SonarQube Cloud GitHub App is installed and this repository is bound to the project.
+   Pull request comments come from that app, not from the workflow.
+3. `SonarSource/sonarqube-auth-action` is added to the repository Actions allowlist, since
+   only GitHub-owned actions and an approved list of third-party actions can run here.
+
+Confirm the project key and organization in `.github/workflows/sonarcloud.yml` match the
+SonarCloud project.
+
+Secretless analysis does not cover pull requests from forks, which cannot use OIDC. The job
+skips those rather than failing. A long-lived `SONAR_TOKEN` secret would not help: fork
+pull requests cannot read secrets either.
 
 ## Formatting
 

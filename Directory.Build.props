@@ -8,9 +8,7 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
   </PropertyGroup>
 
-  <PropertyGroup
-    Condition="$(MSBuildProjectName.EndsWith('Tests')) or '$(MSBuildProjectName)' == 'StackDuel.TestCommon'"
-  >
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests')) or '$(MSBuildProjectName)' == 'StackDuel.TestCommon'">
     <SonarQubeTestProject>true</SonarQubeTestProject>
   </PropertyGroup>
 </Project>

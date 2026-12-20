@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: sonarcloud-${{ github.ref }}
@@ -19,6 +20,7 @@ jobs:
   analyze:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 
     steps:
       - name: Checkout
@@ -37,16 +39,31 @@ jobs:
           dotnet tool restore
           dotnet restore Server.slnx
 
+      - name: Authenticate to SonarCloud
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+
       - name: Begin analysis
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
         run: |
+          set -euo pipefail
+
+          pull_request_args=()
+
+          if [[ -n "${PR_NUMBER:-}" ]]; then
+            pull_request_args+=("/d:sonar.pullrequest.key=$PR_NUMBER")
+            pull_request_args+=("/d:sonar.pullrequest.branch=$PR_HEAD")
+            pull_request_args+=("/d:sonar.pullrequest.base=$PR_BASE")
+          fi
+
           dotnet sonarscanner begin \
             /k:"Stack-Duel_server-minimal" \
             /o:"stack-duel" \
             /s:"$GITHUB_WORKSPACE/SonarQube.Analysis.xml" \
-            /d:sonar.token="$SONAR_TOKEN"
+            /d:sonar.token="$SONAR_TOKEN" \
+            "${pull_request_args[@]}"
 
       - name: Build
         run: dotnet build Server.slnx --configuration Release --no-restore -warnaserror
@@ -59,6 +76,4 @@ jobs:
             -o coverage.xml
 
       - name: End analysis
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
