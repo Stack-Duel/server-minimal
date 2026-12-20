@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="StackDuel.DbMigrator.Tests/StackDuel.DbMigrator.Tests.csproj" />
   <Project
     Path="StackDuel.DbMigrator/StackDuel.DbMigrator.csproj"
     Id="c566f45d-850c-4a29-b98c-ccf0390ea837"
