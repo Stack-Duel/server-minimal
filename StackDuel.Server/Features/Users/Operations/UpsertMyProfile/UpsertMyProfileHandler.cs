@@ -13,7 +13,7 @@ public sealed class UpsertMyProfileHandler : ICommandHandler<UpsertMyProfileComm
                 Result<MyUserProfile>.Unauthorized("The validated access token has no sub claim.")
             );
 
-        IReadOnlyDictionary<string, string[]> errors = UserProfileValidation.Validate(command.Profile);
+        Dictionary<string, string[]> errors = UserProfileValidation.Validate(command.Profile);
         return ValueTask.FromResult(
             errors.Count > 0 ? Result<MyUserProfile>.Invalid(errors) : Result<MyUserProfile>.NotImplemented()
         );

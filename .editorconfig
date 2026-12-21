@@ -259,5 +259,11 @@ dotnet_diagnostic.CA1711.severity = none
 [StackDuel.Kernel/Domain/Entity.cs]
 dotnet_diagnostic.S3875.severity = none
 
+[StackDuel.Kernel/Results/Result.cs]
+dotnet_diagnostic.CA1000.severity = none
+
 [StackDuel.DbMigrator/Migrations/DatabaseUpgrader.cs]
 dotnet_diagnostic.S2077.severity = none
+
+[StackDuel.Server/Features/Users/Domain/Events/*.cs]
+dotnet_diagnostic.MSG0005.severity = none
