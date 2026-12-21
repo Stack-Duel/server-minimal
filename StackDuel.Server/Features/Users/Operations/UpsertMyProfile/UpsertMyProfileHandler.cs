@@ -6,19 +6,16 @@ namespace StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
 
 public sealed class UpsertMyProfileHandler : ICommandHandler<UpsertMyProfileCommand, Result<MyUserProfile>>
 {
-    public ValueTask<Result<MyUserProfile>> Handle(
-        UpsertMyProfileCommand command,
-        CancellationToken cancellationToken
-    )
+    public ValueTask<Result<MyUserProfile>> Handle(UpsertMyProfileCommand command, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(command.Sub))
-            return ValueTask.FromResult(Result<MyUserProfile>.Unauthorized("The validated access token has no sub claim."));
+            return ValueTask.FromResult(
+                Result<MyUserProfile>.Unauthorized("The validated access token has no sub claim.")
+            );
 
         IReadOnlyDictionary<string, string[]> errors = UserProfileValidation.Validate(command.Profile);
         return ValueTask.FromResult(
-            errors.Count > 0
-                ? Result<MyUserProfile>.Invalid(errors)
-                : Result<MyUserProfile>.NotImplemented()
+            errors.Count > 0 ? Result<MyUserProfile>.Invalid(errors) : Result<MyUserProfile>.NotImplemented()
         );
     }
 }
@@ -39,9 +36,13 @@ internal static class UserProfileValidation
 
         if (request.ImageUrl is { Length: > 2048 })
             errors[nameof(request.ImageUrl)] = ["ImageUrl must be 2048 characters or fewer."];
-        else if (request.ImageUrl is { Length: > 0 } imageUrl &&
-                 (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri) ||
-                  (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)))
+        else if (
+            request.ImageUrl is { Length: > 0 } imageUrl
+            && (
+                !Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            )
+        )
             errors[nameof(request.ImageUrl)] = ["ImageUrl must be an absolute HTTP or HTTPS URL."];
 
         return errors;

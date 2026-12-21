@@ -92,25 +92,16 @@ public sealed class UserValueObjectTests
 
     private static Username UsernameSut(string value)
     {
-        return new SutProvider<Username>()
-        .SetDependency(value, "value")
-        .Create()
-        .Sut;
+        return new SutProvider<Username>().SetDependency(value, "value").Create().Sut;
     }
 
     private static Bio BioSut(string value)
     {
-        return new SutProvider<Bio>()
-        .SetDependency(value, "value")
-        .Create()
-        .Sut;
+        return new SutProvider<Bio>().SetDependency(value, "value").Create().Sut;
     }
 
     private static ImageUrl ImageUrlSut(string value)
     {
-        return new SutProvider<ImageUrl>()
-        .SetDependency(value, "value")
-        .Create()
-        .Sut;
+        return new SutProvider<ImageUrl>().SetDependency(value, "value").Create().Sut;
     }
 }

@@ -21,9 +21,7 @@ internal static class GroupSelection
 
         foreach (string name in requestedNames)
         {
-            var match = allowed.FirstOrDefault(group =>
-                group.Name.Equals(name, StringComparison.OrdinalIgnoreCase)
-            );
+            var match = allowed.FirstOrDefault(group => group.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
             if (match is null)
             {

@@ -43,7 +43,10 @@ public sealed class ResultHttpExtensionsTests
             Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
             Assert.StartsWith("application/problem+json", context.Response.ContentType);
             body.Position = 0;
-            using var json = await JsonDocument.ParseAsync(body, cancellationToken: TestContext.Current.CancellationToken);
+            using var json = await JsonDocument.ParseAsync(
+                body,
+                cancellationToken: TestContext.Current.CancellationToken
+            );
             Assert.True(json.RootElement.TryGetProperty("errors", out var errors));
             Assert.True(errors.TryGetProperty("username", out _));
         }
@@ -82,10 +85,7 @@ public sealed class ResultHttpExtensionsTests
 
         var services = collection.BuildServiceProvider();
         MemoryStream body = new();
-        DefaultHttpContext context = new()
-        {
-            RequestServices = services,
-        };
+        DefaultHttpContext context = new() { RequestServices = services };
         context.Response.Body = body;
         return (context, body, services);
     }

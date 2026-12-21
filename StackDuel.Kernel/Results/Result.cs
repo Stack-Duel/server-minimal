@@ -15,8 +15,7 @@ public sealed record Result<T>
         ValidationErrors = validationErrors ?? EmptyErrors;
     }
 
-    private static IReadOnlyDictionary<string, string[]> EmptyErrors { get; } =
-        new Dictionary<string, string[]>();
+    private static IReadOnlyDictionary<string, string[]> EmptyErrors { get; } = new Dictionary<string, string[]>();
 
     public ResultStatus Status { get; }
 

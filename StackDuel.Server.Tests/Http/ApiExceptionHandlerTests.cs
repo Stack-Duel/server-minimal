@@ -20,10 +20,7 @@ public sealed class ApiExceptionHandlerTests
         );
         using var services = serviceCollection.BuildServiceProvider();
         using MemoryStream responseBody = new();
-        DefaultHttpContext context = new()
-        {
-            RequestServices = services,
-        };
+        DefaultHttpContext context = new() { RequestServices = services };
         context.Response.Body = responseBody;
         context.Request.Path = "/test";
 

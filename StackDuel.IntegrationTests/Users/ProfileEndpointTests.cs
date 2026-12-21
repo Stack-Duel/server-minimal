@@ -11,10 +11,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
     {
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync(
-            "/users/example-player",
-            TestContext.Current.CancellationToken
-        );
+        var response = await client.GetAsync("/users/example-player", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -89,15 +86,20 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
 
         var response = await client.PutAsJsonAsync(
             "/me",
-            new { username, bio = "bio", imageUrl },
+            new
+            {
+                username,
+                bio = "bio",
+                imageUrl,
+            },
             TestContext.Current.CancellationToken
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(
-            TestContext.Current.CancellationToken
-        ));
+        using var body = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
+        );
         Assert.True(body.RootElement.TryGetProperty("errors", out var errors));
         Assert.NotEmpty(errors.EnumerateObject());
     }
@@ -109,7 +111,12 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
 
         var response = await client.PutAsJsonAsync(
             "/me",
-            new { username = "valid_name", bio = "profile bio", imageUrl = "https://example.com/avatar.png" },
+            new
+            {
+                username = "valid_name",
+                bio = "profile bio",
+                imageUrl = "https://example.com/avatar.png",
+            },
             TestContext.Current.CancellationToken
         );
 

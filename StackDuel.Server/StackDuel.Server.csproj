@@ -37,7 +37,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Update="appsettings.OpenApi.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <Content
+      Update="appsettings.OpenApi.json"
+      CopyToOutputDirectory="PreserveNewest"
+      CopyToPublishDirectory="Never"
+    />
   </ItemGroup>
 
   <ItemGroup>

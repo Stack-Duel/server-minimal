@@ -17,11 +17,7 @@ public class GroupSelectionTests
     [Fact]
     public void TryResolve_MatchesNamesCaseInsensitively()
     {
-        bool resolved = GroupSelection.TryResolve(
-            ["SCHEMA"],
-            ScriptGroups.All,
-            out var selected
-        );
+        bool resolved = GroupSelection.TryResolve(["SCHEMA"], ScriptGroups.All, out var selected);
 
         Assert.True(resolved);
         Assert.Equal([ScriptGroups.Schema], selected);
@@ -30,11 +26,7 @@ public class GroupSelectionTests
     [Fact]
     public void TryResolve_KeepsTheAllowedOrderRatherThanTheRequestedOrder()
     {
-        bool resolved = GroupSelection.TryResolve(
-            ["reference", "schema"],
-            ScriptGroups.All,
-            out var selected
-        );
+        bool resolved = GroupSelection.TryResolve(["reference", "schema"], ScriptGroups.All, out var selected);
 
         Assert.True(resolved);
         Assert.Equal(["schema", "reference"], selected.Select(group => group.Name));
@@ -43,11 +35,7 @@ public class GroupSelectionTests
     [Fact]
     public void TryResolve_FailsOnAnUnknownName()
     {
-        bool resolved = GroupSelection.TryResolve(
-            ["nonsense"],
-            ScriptGroups.All,
-            out var selected
-        );
+        bool resolved = GroupSelection.TryResolve(["nonsense"], ScriptGroups.All, out var selected);
 
         Assert.False(resolved);
         Assert.Empty(selected);
@@ -65,11 +53,7 @@ public class GroupSelectionTests
     [Fact]
     public void TryResolve_DeduplicatesARepeatedName()
     {
-        bool resolved = GroupSelection.TryResolve(
-            ["schema", "schema"],
-            ScriptGroups.All,
-            out var selected
-        );
+        bool resolved = GroupSelection.TryResolve(["schema", "schema"], ScriptGroups.All, out var selected);
 
         Assert.True(resolved);
         Assert.Equal([ScriptGroups.Schema], selected);

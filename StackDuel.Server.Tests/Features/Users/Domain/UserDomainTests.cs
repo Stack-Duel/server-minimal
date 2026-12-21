@@ -114,7 +114,9 @@ public sealed class UserDomainTests
     {
         var factory = new SutProvider<UserFactory>().Create().Sut;
 
-        var user = factory.Create(new CreateUserParams("player_one", "auth0|user-1", "https://example.com/avatar.png", "tenant-1"));
+        var user = factory.Create(
+            new CreateUserParams("player_one", "auth0|user-1", "https://example.com/avatar.png", "tenant-1")
+        );
 
         Assert.Equal("player_one", user.Username.Value);
         Assert.Equal("auth0|user-1", user.Sub);
@@ -136,9 +138,9 @@ public sealed class UserDomainTests
     private static SutProvider<User> UserSut()
     {
         return new SutProvider<User>()
-        .SetDependency(new Username("player_one"), "username")
-        .SetDependency("auth0|user-1", "sub")
-        .SetDependency<string?>("tenant-1", "tenant")
-        .Create();
+            .SetDependency(new Username("player_one"), "username")
+            .SetDependency("auth0|user-1", "sub")
+            .SetDependency<string?>("tenant-1", "tenant")
+            .Create();
     }
 }

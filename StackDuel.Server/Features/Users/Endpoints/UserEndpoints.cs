@@ -1,10 +1,10 @@
+using Mediator;
+using Microsoft.AspNetCore.RateLimiting;
 using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Operations.GetMyProfile;
 using StackDuel.Server.Features.Users.Operations.GetPublicUserProfile;
 using StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
 using StackDuel.Server.Http;
-using Mediator;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace StackDuel.Server.Features.Users.Endpoints;
 
@@ -14,18 +14,15 @@ public static class UserEndpoints
     {
         var users = endpoints.MapGroup("/users").WithTags("Users").RequireRateLimiting("api");
 
-        users.MapGet("/{username}", GetPublicProfile)
+        users
+            .MapGet("/{username}", GetPublicProfile)
             .AllowAnonymous()
             .WithName("GetPublicUserProfile")
             .Produces<PublicUserProfile>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status501NotImplemented);
 
-        var me = endpoints
-            .MapGroup("/me")
-            .WithTags("Users")
-            .RequireAuthorization()
-            .RequireRateLimiting("api");
+        var me = endpoints.MapGroup("/me").WithTags("Users").RequireAuthorization().RequireRateLimiting("api");
 
         me.MapGet("/", GetMyProfile)
             .WithName("GetMyProfile")
@@ -64,7 +61,10 @@ public static class UserEndpoints
     )
     {
         if (!user.HasSubject)
-            return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "The access token has no sub claim.");
+            return Results.Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "The access token has no sub claim."
+            );
 
         return (await mediator.Send(new GetMyProfileQuery(user.Sub), cancellationToken)).ToHttpResult();
     }
@@ -77,12 +77,13 @@ public static class UserEndpoints
     )
     {
         if (!user.HasSubject)
-            return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "The access token has no sub claim.");
+            return Results.Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "The access token has no sub claim."
+            );
 
         // The subject comes from the validated access token, never from the request payload.
-        return (
-            await mediator.Send(new UpsertMyProfileCommand(user.Sub, request), cancellationToken)
-        ).ToHttpResult();
+        return (await mediator.Send(new UpsertMyProfileCommand(user.Sub, request), cancellationToken)).ToHttpResult();
     }
 }
 

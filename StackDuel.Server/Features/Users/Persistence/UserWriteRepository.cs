@@ -1,5 +1,3 @@
 ﻿namespace StackDuel.Server.Features.Users.Persistence;
 
-public class UserWriteRepository
-{
-}
+public class UserWriteRepository { }

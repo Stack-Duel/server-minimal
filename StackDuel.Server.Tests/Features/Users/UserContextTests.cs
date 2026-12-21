@@ -10,10 +10,7 @@ public sealed class UserContextTests
     public void UserContext_ExposesSubjectFromPrincipal()
     {
         var principal = Principal(isAuthenticated: true, sub: "auth0|user-1");
-        var userContext = new SutProvider<UserContext>()
-            .SetDependency(principal, "principal")
-            .Create()
-            .Sut;
+        var userContext = new SutProvider<UserContext>().SetDependency(principal, "principal").Create().Sut;
 
         Assert.Equal("auth0|user-1", userContext.Sub);
         Assert.True(userContext.IsAuthenticated);
@@ -24,10 +21,7 @@ public sealed class UserContextTests
     public void UserContext_ReportsMissingSubject()
     {
         var principal = Principal(isAuthenticated: true, sub: null);
-        var userContext = new SutProvider<UserContext>()
-            .SetDependency(principal, "principal")
-            .Create()
-            .Sut;
+        var userContext = new SutProvider<UserContext>().SetDependency(principal, "principal").Create().Sut;
 
         Assert.Null(userContext.Sub);
         Assert.True(userContext.IsAuthenticated);
@@ -38,10 +32,7 @@ public sealed class UserContextTests
     public void UserContext_ReportsUnauthenticatedPrincipal()
     {
         var principal = Principal(isAuthenticated: false, sub: "auth0|user-1");
-        var userContext = new SutProvider<UserContext>()
-            .SetDependency(principal, "principal")
-            .Create()
-            .Sut;
+        var userContext = new SutProvider<UserContext>().SetDependency(principal, "principal").Create().Sut;
 
         Assert.False(userContext.IsAuthenticated);
         Assert.True(userContext.HasSubject);
@@ -49,10 +40,7 @@ public sealed class UserContextTests
 
     private static ClaimsPrincipal Principal(bool isAuthenticated, string? sub)
     {
-        ClaimsIdentity identity = new(
-            sub is null ? [] : [new Claim("sub", sub)],
-            isAuthenticated ? "test" : null
-        );
+        ClaimsIdentity identity = new(sub is null ? [] : [new Claim("sub", sub)], isAuthenticated ? "test" : null);
         return new ClaimsPrincipal(identity);
     }
 }
