@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Ardalis.Result;
+using FluentValidation;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -9,8 +11,10 @@ using Microsoft.OpenApi;
 using NetEscapades.AspNetCore.SecurityHeaders;
 using StackDuel.Kernel.Messaging;
 using StackDuel.Server;
+using StackDuel.Server.Behaviors;
 using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Endpoints;
+using StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
 using StackDuel.Server.Http;
 using StackDuel.Server.Messaging;
 
@@ -27,6 +31,11 @@ builder.Services.AddMediator(options =>
     options.Namespace = "StackDuel.Server.Generated";
     options.ServiceLifetime = ServiceLifetime.Scoped;
 });
+builder.Services.AddScoped<IValidator<UpsertMyProfileCommand>, UpsertMyProfileValidator>();
+builder.Services.AddScoped<
+    IPipelineBehavior<UpsertMyProfileCommand, Result<MyUserProfile>>,
+    ValidationBehavior<UpsertMyProfileCommand, MyUserProfile>
+>();
 builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped(provider => new UserContext(
@@ -162,5 +171,6 @@ namespace StackDuel.Server
     [JsonSerializable(typeof(Features.Users.Endpoints.MyUserProfile))]
     [JsonSerializable(typeof(ProblemDetails))]
     [JsonSerializable(typeof(ValidationProblemDetails))]
+    [JsonSerializable(typeof(IEnumerable<ValidationError>))]
     internal sealed partial class AppJsonSerializerContext : JsonSerializerContext { }
 }

@@ -13,7 +13,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
 
         var response = await client.GetAsync("/users/example-player", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
@@ -64,7 +64,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
 
         var response = await client.GetAsync("/me", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     [Fact]
@@ -96,12 +96,15 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
         using var body = JsonDocument.Parse(
             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
         );
-        Assert.True(body.RootElement.TryGetProperty("errors", out var errors));
-        Assert.NotEmpty(errors.EnumerateObject());
+        Assert.Equal(JsonValueKind.Array, body.RootElement.ValueKind);
+        Assert.NotEmpty(body.RootElement.EnumerateArray());
+        Assert.All(body.RootElement.EnumerateArray(), error =>
+            Assert.False(string.IsNullOrWhiteSpace(error.GetProperty("identifier").GetString()))
+        );
     }
 
     [Fact]
@@ -120,7 +123,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
             TestContext.Current.CancellationToken
         );
 
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     private HttpClient AuthenticatedClient(string token = "with-sub")

@@ -1,10 +1,11 @@
+using Ardalis.Result.AspNetCore;
 using Mediator;
 using Microsoft.AspNetCore.RateLimiting;
 using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Operations.GetMyProfile;
 using StackDuel.Server.Features.Users.Operations.GetPublicUserProfile;
 using StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
-using StackDuel.Server.Http;
+using ValidationError = Ardalis.Result.ValidationError;
 
 namespace StackDuel.Server.Features.Users.Endpoints;
 
@@ -20,7 +21,7 @@ public static class UserEndpoints
             .WithName("GetPublicUserProfile")
             .Produces<PublicUserProfile>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status501NotImplemented);
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         var me = endpoints.MapGroup("/me").WithTags("Users").RequireAuthorization().RequireRateLimiting("api");
 
@@ -29,15 +30,15 @@ public static class UserEndpoints
             .Produces<MyUserProfile>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status501NotImplemented);
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         me.MapPut("/", UpsertMyProfile)
             .WithName("UpsertMyProfile")
             .Accepts<UpsertMyProfileRequest>("application/json")
             .Produces<MyUserProfile>(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
+            .Produces<IEnumerable<ValidationError>>(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status501NotImplemented);
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         return endpoints;
     }
@@ -51,7 +52,7 @@ public static class UserEndpoints
         if (string.IsNullOrWhiteSpace(username))
             return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Profile not found.");
 
-        return (await mediator.Send(new GetPublicUserProfileQuery(username), cancellationToken)).ToHttpResult();
+        return (await mediator.Send(new GetPublicUserProfileQuery(username), cancellationToken)).ToMinimalApiResult();
     }
 
     private static async Task<IResult> GetMyProfile(
@@ -66,7 +67,7 @@ public static class UserEndpoints
                 title: "The access token has no sub claim."
             );
 
-        return (await mediator.Send(new GetMyProfileQuery(user.Sub), cancellationToken)).ToHttpResult();
+        return (await mediator.Send(new GetMyProfileQuery(user.Sub), cancellationToken)).ToMinimalApiResult();
     }
 
     private static async Task<IResult> UpsertMyProfile(
@@ -82,8 +83,9 @@ public static class UserEndpoints
                 title: "The access token has no sub claim."
             );
 
-        // The subject comes from the validated access token, never from the request payload.
-        return (await mediator.Send(new UpsertMyProfileCommand(user.Sub, request), cancellationToken)).ToHttpResult();
+        return (
+            await mediator.Send(new UpsertMyProfileCommand(user.Sub, request), cancellationToken)
+        ).ToMinimalApiResult();
     }
 }
 
