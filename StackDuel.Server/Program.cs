@@ -21,7 +21,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
 });
 
-builder.Services.AddAuth0(builder.Configuration);
+builder.Services.AddAuth0();
 builder.Services.AddMediator(options =>
 {
     options.Namespace = "StackDuel.Server.Generated";

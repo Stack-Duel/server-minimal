@@ -6,39 +6,47 @@ namespace StackDuel.Server.Http;
 
 public static class Auth0AuthenticationExtensions
 {
-    public static IServiceCollection AddAuth0(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddAuth0(this IServiceCollection services)
     {
-        string? domain = configuration[$"{Auth0Options.SectionName}:Domain"]?.Trim();
-        string? audience = configuration[$"{Auth0Options.SectionName}:Audience"]?.Trim();
+        services.AddSingleton(static provider =>
+            Auth0Options.FromConfiguration(provider.GetRequiredService<IConfiguration>())
+        );
 
-        if (string.IsNullOrWhiteSpace(domain) || string.IsNullOrWhiteSpace(audience))
-        {
-            throw new InvalidOperationException(
-                $"Configuration values '{Auth0Options.SectionName}:Domain' and "
-                    + $"'{Auth0Options.SectionName}:Audience' are required."
-            );
-        }
+        services.AddHostedService<Auth0ConfigurationStartupCheck>();
 
-        Auth0Options auth0Options = new(domain, audience);
-        services.AddSingleton(auth0Options);
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 
         services
-            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
-            {
-                options.Authority = auth0Options.Authority;
-                options.Audience = auth0Options.Audience;
-                options.TokenValidationParameters = new TokenValidationParameters
+            .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<Auth0Options>(
+                static (options, auth0Options) =>
                 {
-                    ValidateAudience = true,
-                    ValidateIssuerSigningKey = true,
-                    NameClaimType = "sub",
-                };
-                options.MapInboundClaims = false;
-            });
+                    options.Authority = auth0Options.Authority;
+                    options.Audience = auth0Options.Audience;
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateAudience = true,
+                        ValidateIssuerSigningKey = true,
+                        NameClaimType = "sub",
+                    };
+                    options.MapInboundClaims = false;
+                }
+            );
 
         services.AddAuthorization();
 
         return services;
     }
+}
+
+internal sealed class Auth0ConfigurationStartupCheck(IConfiguration configuration) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        Auth0Options.FromConfiguration(configuration);
+
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
