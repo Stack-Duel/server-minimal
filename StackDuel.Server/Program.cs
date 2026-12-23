@@ -21,9 +21,12 @@ using StackDuel.Server.Platform.Persistence;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
-builder.Services.ConfigureHttpJsonOptions(options =>
+builder.Services.ConfigureHttpJsonOptions(static options =>
 {
-    options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
+    var resolvers = options.SerializerOptions.TypeInfoResolverChain;
+
+    resolvers.Insert(0, PlatformJsonContext.Default);
+    resolvers.Insert(0, UserJsonContext.Default);
 });
 
 builder.Services.AddAuth0();
@@ -144,14 +147,3 @@ if (app.Environment.IsDevelopment())
 app.MapApiGroup().MapUserEndpoints();
 
 await app.RunAsync();
-
-namespace StackDuel.Server
-{
-    [JsonSerializable(typeof(Features.Users.Contracts.UpsertMyProfileRequest))]
-    [JsonSerializable(typeof(Features.Users.Contracts.PublicUserProfile))]
-    [JsonSerializable(typeof(Features.Users.Contracts.MyUserProfile))]
-    [JsonSerializable(typeof(ProblemDetails))]
-    [JsonSerializable(typeof(ValidationProblemDetails))]
-    [JsonSerializable(typeof(IEnumerable<ValidationError>))]
-    internal sealed partial class AppJsonSerializerContext : JsonSerializerContext { }
-}

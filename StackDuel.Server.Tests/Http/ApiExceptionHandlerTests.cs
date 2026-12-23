@@ -16,7 +16,7 @@ public sealed class ApiExceptionHandlerTests
         serviceCollection.AddLogging();
         serviceCollection.AddProblemDetails();
         serviceCollection.ConfigureHttpJsonOptions(static options =>
-            options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default)
+            options.SerializerOptions.TypeInfoResolverChain.Insert(0, PlatformJsonContext.Default)
         );
         using var services = serviceCollection.BuildServiceProvider();
         using MemoryStream responseBody = new();
