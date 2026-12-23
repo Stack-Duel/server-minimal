@@ -27,7 +27,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 builder.Services.AddAuth0();
-builder.Services.AddPersistence(builder.Configuration);
+builder.Services.AddPersistence();
 builder.Services.AddMediator(options =>
 {
     options.Namespace = "StackDuel.Server.Generated";

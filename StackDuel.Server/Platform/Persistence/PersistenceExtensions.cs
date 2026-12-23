@@ -9,12 +9,14 @@ public static class PersistenceExtensions
 {
     public const string ConnectionStringName = "DefaultConnection";
 
-    public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddPersistence(this IServiceCollection services)
     {
-        string connectionString = RequireConnectionString(configuration);
-
-        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString).Build());
+        services.AddSingleton(static provider =>
+            new NpgsqlDataSourceBuilder(RequireConnectionString(provider.GetRequiredService<IConfiguration>())).Build()
+        );
         services.AddSingleton<IDbConnectionFactory, NpgsqlConnectionFactory>();
+
+        services.AddHostedService<PersistenceConfigurationStartupCheck>();
 
         services.AddScoped<DbSession>();
         services.AddScoped<IDbSession>(provider => provider.GetRequiredService<DbSession>());
@@ -29,7 +31,7 @@ public static class PersistenceExtensions
         return services;
     }
 
-    private static string RequireConnectionString(IConfiguration configuration)
+    internal static string RequireConnectionString(IConfiguration configuration)
     {
         string? connectionString = configuration.GetConnectionString(ConnectionStringName)?.Trim();
 
@@ -42,4 +44,16 @@ public static class PersistenceExtensions
 
         return connectionString;
     }
+}
+
+internal sealed class PersistenceConfigurationStartupCheck(IConfiguration configuration) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        PersistenceExtensions.RequireConnectionString(configuration);
+
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
