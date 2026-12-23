@@ -20,7 +20,7 @@ public sealed class MigrationLock : IDisposable
 
         try
         {
-            using (NpgsqlCommand lockTimeout = connection.CreateCommand())
+            using (var lockTimeout = connection.CreateCommand())
             {
                 lockTimeout.CommandText = "SELECT set_config('lock_timeout', @timeout, false)";
                 lockTimeout.Parameters.AddWithValue(
@@ -30,7 +30,7 @@ public sealed class MigrationLock : IDisposable
                 lockTimeout.ExecuteNonQuery();
             }
 
-            using NpgsqlCommand acquire = connection.CreateCommand();
+            using var acquire = connection.CreateCommand();
             acquire.CommandText = "SELECT pg_advisory_lock(@key)";
             acquire.Parameters.AddWithValue("key", LockKey);
             acquire.ExecuteNonQuery();
@@ -60,7 +60,7 @@ public sealed class MigrationLock : IDisposable
             if (_connection.State != System.Data.ConnectionState.Open)
                 return;
 
-            using NpgsqlCommand release = _connection.CreateCommand();
+            using var release = _connection.CreateCommand();
             release.CommandText = "SELECT pg_advisory_unlock(@key)";
             release.Parameters.AddWithValue("key", LockKey);
             release.ExecuteNonQuery();

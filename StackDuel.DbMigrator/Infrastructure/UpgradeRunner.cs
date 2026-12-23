@@ -23,7 +23,7 @@ internal static class UpgradeRunner
 
         try
         {
-            using MigrationLock migrationLock = upgrader.AcquireLock(LockTimeout);
+            using var migrationLock = upgrader.AcquireLock(LockTimeout);
 
             return Execute(upgrader, groups, dryRun: false);
         }
@@ -71,14 +71,14 @@ internal static class UpgradeRunner
             )
             .Start(context =>
             {
-                foreach (GroupStatus status in statuses.Where(status => !status.IsUpToDate))
+                foreach (var status in statuses.Where(status => !status.IsUpToDate))
                 {
-                    ProgressTask task = context.AddTask(
+                    var task = context.AddTask(
                         $"[bold]{status.Group.Name}[/] ({status.ScriptsToRun})",
                         maxValue: status.ScriptsToRun
                     );
 
-                    GroupUpgradeResult result = upgrader.Upgrade(status.Group, scriptName =>
+                    var result = upgrader.Upgrade(status.Group, scriptName =>
                     {
                         task.Description = $"[bold]{status.Group.Name}[/] {Markup.Escape(scriptName)}";
                         task.Increment(1);
@@ -117,9 +117,9 @@ internal static class UpgradeRunner
 
     private static void ReportPending(List<GroupStatus> statuses)
     {
-        Table table = new Table().Border(TableBorder.Rounded).AddColumn("Group").AddColumn("Script").AddColumn("Kind");
+        var table = new Table().Border(TableBorder.Rounded).AddColumn("Group").AddColumn("Script").AddColumn("Kind");
 
-        foreach (GroupStatus status in statuses.Where(status => !status.IsUpToDate))
+        foreach (var status in statuses.Where(status => !status.IsUpToDate))
         {
             foreach (string script in status.PendingScripts)
                 table.AddRow(Markup.Escape(status.Group.Name), Markup.Escape(script), "pending");
@@ -134,7 +134,7 @@ internal static class UpgradeRunner
 
     private static void WarnAboutOrphans(List<GroupStatus> statuses)
     {
-        foreach (GroupStatus status in statuses.Where(status => status.OrphanedScripts.Count > 0))
+        foreach (var status in statuses.Where(status => status.OrphanedScripts.Count > 0))
         {
             AnsiConsole.MarkupLine(
                 $"[yellow]The '{status.Group.Name}' journal records {status.OrphanedScripts.Count} script(s) "

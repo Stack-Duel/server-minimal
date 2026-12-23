@@ -26,7 +26,7 @@ internal static class BaselineCommand
                 !GroupSelection.TryResolve(
                     parseResult.GetValue(SharedOptions.Groups) ?? [],
                     SeedScriptGroups.Everything,
-                    out IReadOnlyList<ScriptGroup> groups
+                    out var groups
                 )
             )
                 return UpgradeRunner.Failure;
@@ -45,9 +45,9 @@ internal static class BaselineCommand
             if (!parseResult.GetValue(yes) && !Confirm(groups))
                 return UpgradeRunner.Failure;
 
-            foreach (ScriptGroup group in groups)
+            foreach (var group in groups)
             {
-                IReadOnlyList<string> marked = upgrader.MarkAsExecuted(group);
+                var marked = upgrader.MarkAsExecuted(group);
 
                 AnsiConsole.MarkupLine(
                     marked.Count == 0

@@ -29,14 +29,14 @@ internal static class GrantAdminCommand
                 await using NpgsqlConnection connection = new(connectionString);
                 await connection.OpenAsync(cancellationToken);
 
-                Guid? userId = await FindUserIdAsync(connection, name, cancellationToken);
+                var userId = await FindUserIdAsync(connection, name, cancellationToken);
                 if (!userId.HasValue)
                 {
                     AnsiConsole.MarkupLine($"[red]No user found with username '{Markup.Escape(name)}'.[/]");
                     return UpgradeRunner.Failure;
                 }
 
-                Guid? groupId = await FindAdminGroupIdAsync(connection, cancellationToken);
+                var groupId = await FindAdminGroupIdAsync(connection, cancellationToken);
                 if (!groupId.HasValue)
                 {
                     AnsiConsole.MarkupLine(
@@ -64,7 +64,7 @@ internal static class GrantAdminCommand
         CancellationToken cancellationToken
     )
     {
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using var command = connection.CreateCommand();
         command.CommandText = "SELECT id FROM users WHERE username = @username";
         command.Parameters.AddWithValue("username", username);
 
@@ -76,7 +76,7 @@ internal static class GrantAdminCommand
         CancellationToken cancellationToken
     )
     {
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using var command = connection.CreateCommand();
         command.CommandText = "SELECT id FROM groups WHERE name = @name";
         command.Parameters.AddWithValue("name", WellKnownAuthorization.AdminGroup);
 
@@ -90,7 +90,7 @@ internal static class GrantAdminCommand
         CancellationToken cancellationToken
     )
     {
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO user_groups (user_id, group_id)
             VALUES (@userId, @groupId)
@@ -108,7 +108,7 @@ internal static class GrantAdminCommand
         CancellationToken cancellationToken
     )
     {
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO audit_log_entries (id, actor_user_id, actor_username, action, target_type, target_id, created_at)
             VALUES (gen_random_uuid(), NULL, @actor, @action, 'user', @targetId, now())

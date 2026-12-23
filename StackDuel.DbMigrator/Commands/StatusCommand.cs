@@ -19,7 +19,7 @@ internal static class StatusCommand
                 !GroupSelection.TryResolve(
                     parseResult.GetValue(SharedOptions.Groups) ?? [],
                     SeedScriptGroups.Everything,
-                    out IReadOnlyList<ScriptGroup> groups
+                    out var groups
                 )
             )
                 return UpgradeRunner.Failure;
@@ -53,7 +53,7 @@ internal static class StatusCommand
 
     private static void Write(IReadOnlyList<GroupStatus> statuses)
     {
-        Table table = new Table()
+        var table = new Table()
             .Border(TableBorder.Rounded)
             .AddColumn("Group")
             .AddColumn("Applied", column => column.RightAligned())
@@ -61,7 +61,7 @@ internal static class StatusCommand
             .AddColumn("Repeatable", column => column.RightAligned())
             .AddColumn("Next up");
 
-        foreach (GroupStatus status in statuses)
+        foreach (var status in statuses)
         {
             table.AddRow(
                 status.Group.Name,
@@ -74,7 +74,7 @@ internal static class StatusCommand
 
         AnsiConsole.Write(table);
 
-        foreach (GroupStatus status in statuses.Where(status => status.OrphanedScripts.Count > 0))
+        foreach (var status in statuses.Where(status => status.OrphanedScripts.Count > 0))
         {
             AnsiConsole.MarkupLine(
                 $"[yellow]{status.Group.Name}[/] journals scripts missing from this build: "

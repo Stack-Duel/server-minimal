@@ -73,7 +73,7 @@ public sealed partial class DatabaseUpgrader(string connectionString, IUpgradeLo
         using NpgsqlConnection connection = new(maintenanceConnectionString);
         connection.Open();
 
-        using NpgsqlCommand command = connection.CreateCommand();
+        using var command = connection.CreateCommand();
         command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
         command.ExecuteNonQuery();
     }
@@ -84,7 +84,7 @@ public sealed partial class DatabaseUpgrader(string connectionString, IUpgradeLo
 
     public GroupStatus GetStatus(ScriptGroup group)
     {
-        UpgradeEngine engine = Build(group);
+        var engine = Build(group);
         List<string> toRun = [.. engine.GetScriptsToExecute().Select(script => script.Name)];
 
         return new GroupStatus
@@ -99,7 +99,7 @@ public sealed partial class DatabaseUpgrader(string connectionString, IUpgradeLo
 
     public GroupUpgradeResult Upgrade(ScriptGroup group, Action<string>? onScriptExecuted = null)
     {
-        UpgradeEngine engine = Build(group);
+        var engine = Build(group);
 
         if (onScriptExecuted is not null)
             engine.ScriptExecuted += (_, args) =>
@@ -108,7 +108,7 @@ public sealed partial class DatabaseUpgrader(string connectionString, IUpgradeLo
                     onScriptExecuted(executed.Script.Name);
             };
 
-        DatabaseUpgradeResult result = engine.PerformUpgrade();
+        var result = engine.PerformUpgrade();
         IReadOnlyList<string> executed = [.. result.Scripts.Select(script => script.Name)];
 
         return result.Successful
@@ -118,7 +118,7 @@ public sealed partial class DatabaseUpgrader(string connectionString, IUpgradeLo
 
     public IReadOnlyList<string> MarkAsExecuted(ScriptGroup group)
     {
-        UpgradeEngine engine = Build(group);
+        var engine = Build(group);
         IReadOnlyList<string> pending =
         [
             .. engine
@@ -138,7 +138,7 @@ public sealed partial class DatabaseUpgrader(string connectionString, IUpgradeLo
         using NpgsqlConnection connection = new(connectionString);
         connection.Open();
 
-        using NpgsqlCommand command = connection.CreateCommand();
+        using var command = connection.CreateCommand();
         command.CommandText = "DROP SCHEMA public CASCADE; CREATE SCHEMA public;";
         command.ExecuteNonQuery();
     }

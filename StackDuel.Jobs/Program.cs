@@ -4,10 +4,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using StackDuel.Jobs;
 
-HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
+var builder = Host.CreateApplicationBuilder(args);
 JobCatalog.Register(builder.Services);
 
-using IHost host = builder.Build();
+using var host = builder.Build();
 
 IJob[] jobs = [.. host.Services.GetServices<IJob>()];
 string? requestedJob = args.FirstOrDefault();
@@ -19,7 +19,7 @@ if (string.IsNullOrWhiteSpace(requestedJob))
     return ExitCodes.InvalidUsage;
 }
 
-IJob? job = jobs.SingleOrDefault(candidate => candidate.Name == requestedJob);
+var job = jobs.SingleOrDefault(candidate => candidate.Name == requestedJob);
 
 if (job is null)
 {
@@ -42,7 +42,7 @@ using PosixSignalRegistration termination = PosixSignalRegistration.Create(Posix
     cancellation.Cancel();
 });
 
-ILogger logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(job.Name);
+var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(job.Name);
 
 try
 {

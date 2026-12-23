@@ -23,7 +23,7 @@ internal static class ExceptionReport
     {
         List<string> lines = [];
 
-        for (Exception? current = exception; current is not null; current = current.InnerException)
+        for (var current = exception; current is not null; current = current.InnerException)
         {
             string prefix = ReferenceEquals(current, exception) ? string.Empty : "caused by ";
 

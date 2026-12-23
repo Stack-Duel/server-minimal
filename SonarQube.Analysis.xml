@@ -5,7 +5,8 @@
 
   <Property Name="sonar.cs.vscoveragexml.reportsPaths">coverage.xml</Property>
 
-  <Property Name="sonar.exclusions">**/bin/**,**/obj/**,**/Migrations/**,**/*.sql</Property>
+  <Property Name="sonar.exclusions"
+    >**/bin/**,**/obj/**,**/Migrations/**,**/*.sql,scripts/**,bruno/**</Property>
   <Property Name="sonar.coverage.exclusions"
     >**/Program.cs,StackDuel.TestCommon/**,**/*Tests/**</Property>
   <Property Name="sonar.cpd.exclusions">**/*Tests/**</Property>

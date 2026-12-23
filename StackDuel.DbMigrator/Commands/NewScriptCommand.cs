@@ -107,7 +107,7 @@ internal static partial class NewScriptCommand
 
     private static bool TryResolveGroup(string? groupName, out string groupDirectory)
     {
-        ScriptGroup? group = SeedScriptGroups.Everything.FirstOrDefault(candidate =>
+        var group = SeedScriptGroups.Everything.FirstOrDefault(candidate =>
             candidate.Name.Equals(groupName, StringComparison.OrdinalIgnoreCase)
         );
 

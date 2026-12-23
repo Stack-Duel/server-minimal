@@ -1,0 +1,17 @@
+info:
+  name: Get public profile
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}{{apiV1}}/users/:username"
+  auth:
+    type: none
+  params:
+    - name: username
+      value: "{{profileUsername}}"
+      type: path
+  headers:
+    - name: Accept
+      value: application/json

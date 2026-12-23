@@ -29,7 +29,7 @@ public class AggregateRootTests
         TestAggregate aggregate = new();
         aggregate.Raise("only");
 
-        IReadOnlyList<IDomainEvent> popped = aggregate.PopDomainEvents();
+        var popped = aggregate.PopDomainEvents();
 
         Assert.Single(popped);
         Assert.Empty(aggregate.DomainEvents);
@@ -41,7 +41,7 @@ public class AggregateRootTests
         TestAggregate aggregate = new();
         aggregate.Raise("first");
 
-        IReadOnlyList<IDomainEvent> popped = aggregate.PopDomainEvents();
+        var popped = aggregate.PopDomainEvents();
         aggregate.Raise("second");
 
         Assert.Single(popped);

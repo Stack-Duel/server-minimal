@@ -60,8 +60,19 @@ public class ScriptGroupTests
     }
 
     [Fact]
-    public void Load_ReturnsNothingWhileTheGroupsAreEmpty()
+    public void Load_ReadsTheEmbeddedSchemaScripts()
     {
-        Assert.All(SeedScriptGroups.Everything, group => Assert.Empty(EmbeddedScriptSource.Load(group)));
+        var scripts = EmbeddedScriptSource.Load(ScriptGroups.Schema);
+
+        Assert.NotEmpty(scripts);
+        Assert.All(scripts, script => Assert.False(string.IsNullOrWhiteSpace(script.Contents)));
+    }
+
+    [Fact]
+    public void Load_OrdersScriptsByName()
+    {
+        string[] names = [.. EmbeddedScriptSource.Load(ScriptGroups.Schema).Select(script => script.Name)];
+
+        Assert.Equal([.. names.OrderBy(name => name, StringComparer.Ordinal)], names);
     }
 }

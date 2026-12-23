@@ -25,9 +25,9 @@ public sealed class PostgresFixture : IAsyncLifetime
     {
         DatabaseUpgrader upgrader = new(ConnectionString, new SilentUpgradeLog());
 
-        foreach (ScriptGroup group in ScriptGroups.All)
+        foreach (var group in ScriptGroups.All)
         {
-            GroupUpgradeResult result = upgrader.Upgrade(group);
+            var result = upgrader.Upgrade(group);
 
             if (!result.Succeeded)
             {
