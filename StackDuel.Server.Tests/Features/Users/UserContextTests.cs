@@ -42,6 +42,18 @@ public sealed class UserContextTests
     }
 
     [Fact]
+    public void UserContext_ReportsNothingForAPrincipalWithoutAnIdentity()
+    {
+        var userContext = new SutProvider<UserContext>()
+            .SetDependency<ClaimsPrincipal?>(new ClaimsPrincipal(), "principal")
+            .Create()
+            .Sut;
+
+        Assert.False(userContext.IsAuthenticated);
+        Assert.False(userContext.HasSubject);
+    }
+
+    [Fact]
     public void UserContext_ReportsUnauthenticatedPrincipal()
     {
         var principal = Principal(isAuthenticated: false, sub: "auth0|user-1");

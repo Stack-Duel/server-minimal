@@ -47,7 +47,12 @@ public sealed class UpsertMyProfileEndpointTests(PostgresFixture postgres) : IDi
 
         var response = await client.PutAsJsonAsync(
             "/api/v1/me",
-            new { username = "upsert_update", bio = "new bio" },
+            new
+            {
+                username = "upsert_update",
+                bio = "new bio",
+                imageUrl = "http://example.com/plain.png",
+            },
             Token
         );
         var stored = await UserDatabase.FindAsync(postgres, Sub, Token);
