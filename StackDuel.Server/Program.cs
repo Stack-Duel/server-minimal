@@ -15,8 +15,8 @@ using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Contracts;
 using StackDuel.Server.Features.Users.Endpoints;
 using StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
-using StackDuel.Server.Http;
 using StackDuel.Server.Messaging;
+using StackDuel.Server.Platform.Http;
 using StackDuel.Server.Platform.Persistence;
 
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -141,9 +141,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-var api = app.MapGroup("/api/v1");
-
-api.MapUserEndpoints();
+app.MapApiGroup().MapUserEndpoints();
 
 await app.RunAsync();
 

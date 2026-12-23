@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using StackDuel.Server.Settings;
 
-namespace StackDuel.Server.Http;
+namespace StackDuel.Server.Platform.Http;
 
 public static class Auth0AuthenticationExtensions
 {

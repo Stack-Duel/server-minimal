@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using StackDuel.Server.Http;
+using StackDuel.Server.Platform.Http;
 using StackDuel.TestCommon.AutoFixture;
 
 namespace StackDuel.Server.Tests.Http;
