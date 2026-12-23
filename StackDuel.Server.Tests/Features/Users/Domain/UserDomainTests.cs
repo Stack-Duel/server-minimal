@@ -33,6 +33,12 @@ public sealed class UserDomainTests
     }
 
     [Fact]
+    public void User_RejectsMissingUsername()
+    {
+        Assert.Throws<InvalidUsernameException>(static () => new User(null!, "auth0|user-1"));
+    }
+
+    [Fact]
     public void ChangeUsername_UpdatesUsernameAndLastChangedTime()
     {
         var user = UserSut().Sut;

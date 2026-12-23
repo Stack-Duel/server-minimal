@@ -108,6 +108,7 @@ public sealed class UpsertMyProfileEndpointTests(PostgresFixture postgres) : IDi
     [InlineData("", null, null)]
     [InlineData("way_too_long_username_here", null, null)]
     [InlineData("valid_name", null, "javascript:alert(1)")]
+    [InlineData("valid_name", null, "not-an-absolute-url")]
     public async Task ReturnsBadRequest_ForInvalidInput(string username, string? bio, string? imageUrl)
     {
         using var client = _factory.ClientFor("auth0|upsert-invalid");
