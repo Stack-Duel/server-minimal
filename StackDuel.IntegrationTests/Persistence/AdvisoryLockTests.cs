@@ -1,5 +1,7 @@
+using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using StackDuel.Kernel.Domain;
+using StackDuel.Server.Platform.Persistence;
 
 namespace StackDuel.IntegrationTests.Persistence;
 
@@ -34,16 +36,24 @@ public sealed class AdvisoryLockTests(PostgresFixture postgres) : IDisposable
     }
 
     [Fact]
-    public async Task AcquireLock_SucceedsInsideATransaction()
+    public async Task AcquireLock_HoldsAnAdvisoryLockForTheTransaction()
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var session = scope.ServiceProvider.GetRequiredService<IDbSession>();
         var locks = scope.ServiceProvider.GetRequiredService<IAdvisoryLockService>();
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(Token);
-
         await locks.AcquireLockAsync("test-namespace", Guid.CreateVersion7(), Token);
-        await transaction.CommitAsync(Token);
+
+        var connection = await session.GetConnectionAsync(Token);
+        long held = await connection.ExecuteScalarAsync<long>(
+            "select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()",
+            null,
+            session.Transaction
+        );
+
+        Assert.Equal(1, held);
     }
 
     [Fact]
