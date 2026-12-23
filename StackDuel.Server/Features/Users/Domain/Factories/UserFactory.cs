@@ -1,4 +1,4 @@
-﻿using StackDuel.Kernel.Domain;
+using StackDuel.Kernel.Domain;
 using StackDuel.Server.Features.Users.Domain.Entities;
 using StackDuel.Server.Features.Users.Domain.ValueObjects;
 
@@ -17,4 +17,6 @@ public sealed class UserFactory : IAggregateFactory<User, CreateUserParams>
         user.MarkCreated();
         return user;
     }
+
+    public User Rehydrate(RehydrateUserParams parameters) => User.Rehydrate(parameters);
 }

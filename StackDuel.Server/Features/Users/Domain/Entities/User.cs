@@ -5,15 +5,43 @@ using StackDuel.Server.Features.Users.Domain.ValueObjects;
 
 namespace StackDuel.Server.Features.Users.Domain.Entities;
 
+public sealed record RehydrateUserParams(
+    Guid Id,
+    string Username,
+    string Sub,
+    string? Bio,
+    string? ImageUrl,
+    string? Tenant,
+    DateTime? UsernameLastChangedAt,
+    DateTime CreatedAt,
+    DateTime? SetupCompletedAt,
+    bool IsPrivate
+);
+
 public sealed class User(Username username, string sub, string? tenant = null) : AggregateRoot
 {
+    internal static User Rehydrate(RehydrateUserParams parameters) =>
+        new(new Username(parameters.Username), parameters.Sub, parameters.Tenant)
+        {
+            Id = parameters.Id,
+            Bio = parameters.Bio is null ? null : new Bio(parameters.Bio),
+            ImageUrl = parameters.ImageUrl is null ? null : new ImageUrl(parameters.ImageUrl),
+            UsernameLastChangedAt = parameters.UsernameLastChangedAt,
+            CreatedAt = parameters.CreatedAt,
+            SetupCompletedAt = parameters.SetupCompletedAt,
+            IsPrivate = parameters.IsPrivate,
+        };
+
     public void ChangeUsername(Username username)
     {
         if (
             UsernameLastChangedAt.HasValue
             && DateTime.UtcNow - UsernameLastChangedAt.Value < TimeSpan.FromDays(MaxDaysUntilUsernameChange)
         )
-            throw new UsernameCooldownException(UsernameLastChangedAt.Value);
+            throw new UsernameCooldownException(
+                UsernameLastChangedAt.Value,
+                UsernameLastChangedAt.Value.AddDays(MaxDaysUntilUsernameChange)
+            );
 
         Username = username;
         UsernameLastChangedAt = DateTime.UtcNow;

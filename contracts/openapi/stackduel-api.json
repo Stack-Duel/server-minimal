@@ -5,7 +5,7 @@
     "version": "1.0.0"
   },
   "paths": {
-    "/users/{username}": {
+    "/api/v1/users/{username}": {
       "get": {
         "tags": [
           "Users"
@@ -55,7 +55,7 @@
         }
       }
     },
-    "/me": {
+    "/api/v1/me": {
       "get": {
         "tags": [
           "Users"
@@ -175,77 +175,6 @@
           }
         ]
       }
-    },
-    "/todos": {
-      "get": {
-        "tags": [
-          "StackDuel.Server"
-        ],
-        "operationId": "GetTodos",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Todo"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/todos/{id}": {
-      "get": {
-        "tags": [
-          "StackDuel.Server"
-        ],
-        "operationId": "GetTodoById",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Todo"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
     }
   },
   "components": {
@@ -352,40 +281,6 @@
           }
         }
       },
-      "Todo": {
-        "required": [
-          "id",
-          "title"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "title": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "dueBy": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
-          },
-          "isComplete": {
-            "type": "boolean",
-            "default": false
-          }
-        }
-      },
       "UpsertMyProfileRequest": {
         "required": [
           "username"
@@ -449,9 +344,6 @@
     }
   },
   "tags": [
-    {
-      "name": "StackDuel.Server"
-    },
     {
       "name": "Users"
     }

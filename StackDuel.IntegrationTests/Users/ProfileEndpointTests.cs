@@ -11,7 +11,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
     {
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/users/example-player", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/api/v1/users/example-player", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -23,7 +23,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
     public async Task PreflightRequest_AllowsConfiguredDevelopmentOrigin()
     {
         using var client = factory.CreateClient();
-        using HttpRequestMessage request = new(HttpMethod.Options, "/users/example-player");
+        using HttpRequestMessage request = new(HttpMethod.Options, "/api/v1/users/example-player");
         request.Headers.Add("Origin", "http://localhost:3000");
         request.Headers.Add("Access-Control-Request-Method", "GET");
 
@@ -38,7 +38,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
     {
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/me", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/api/v1/me", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -49,7 +49,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
         using var client = factory.CreateClient();
 
         var response = await client.PutAsJsonAsync(
-            "/me",
+            "/api/v1/me",
             new { username = "valid_name" },
             TestContext.Current.CancellationToken
         );
@@ -62,7 +62,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
     {
         using var client = AuthenticatedClient();
 
-        var response = await client.GetAsync("/me", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/api/v1/me", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
@@ -72,7 +72,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
     {
         using var client = AuthenticatedClient("no-sub");
 
-        var response = await client.GetAsync("/me", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/api/v1/me", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -85,7 +85,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
         using var client = AuthenticatedClient();
 
         var response = await client.PutAsJsonAsync(
-            "/me",
+            "/api/v1/me",
             new
             {
                 username,
@@ -113,7 +113,7 @@ public sealed class ProfileEndpointTests(ProfileApiFactory factory) : IClassFixt
         using var client = AuthenticatedClient();
 
         var response = await client.PutAsJsonAsync(
-            "/me",
+            "/api/v1/me",
             new
             {
                 username = "valid_name",

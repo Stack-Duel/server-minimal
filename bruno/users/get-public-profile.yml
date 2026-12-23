@@ -5,9 +5,13 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/users/{{profileUsername}}"
+  url: "{{baseUrl}}{{apiV1}}/users/:username"
   auth:
     type: none
+  params:
+    - name: username
+      value: "{{profileUsername}}"
+      type: path
   headers:
     - name: Accept
       value: application/json

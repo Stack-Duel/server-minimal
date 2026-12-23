@@ -8,12 +8,19 @@
     <EventSourceSupport>false</EventSourceSupport>
     <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Dapper.AOT</InterceptorsNamespaces>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../contracts/openapi</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name stackduel-api</OpenApiGenerateDocumentsOptions>
-    <OpenApiGenerationEnvironment>OpenApi</OpenApiGenerationEnvironment>
+    <OpenApiGenerationEnvironment>Development</OpenApiGenerationEnvironment>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="NewFolder\**" />
+    <Content Remove="NewFolder\**" />
+    <EmbeddedResource Remove="NewFolder\**" />
+    <None Remove="NewFolder\**" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="StackDuel.IntegrationTests" />
@@ -23,6 +30,9 @@
   <ItemGroup>
     <PackageReference Include="Ardalis.Result" />
     <PackageReference Include="Ardalis.Result.AspNetCore" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Dapper.AOT" />
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
@@ -40,17 +50,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content
-      Update="appsettings.OpenApi.json"
-      CopyToOutputDirectory="PreserveNewest"
-      CopyToPublishDirectory="Never"
-    />
-  </ItemGroup>
-
-  <ItemGroup>
     <Folder Include="Features\Users\Operations\" />
-    <Folder Include="NewFolder\" />
-    <Folder Include="Persistence\" />
     <Folder Include="Features\Users\Domain\Exceptions\" />
     <Folder Include="Features\Users\Endpoints\" />
   </ItemGroup>

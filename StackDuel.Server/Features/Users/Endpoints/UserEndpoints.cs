@@ -2,6 +2,7 @@ using Ardalis.Result.AspNetCore;
 using Mediator;
 using Microsoft.AspNetCore.RateLimiting;
 using StackDuel.Server.Features.Users;
+using StackDuel.Server.Features.Users.Contracts;
 using StackDuel.Server.Features.Users.Operations.GetMyProfile;
 using StackDuel.Server.Features.Users.Operations.GetPublicUserProfile;
 using StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
@@ -88,9 +89,3 @@ public static class UserEndpoints
         ).ToMinimalApiResult();
     }
 }
-
-public sealed record UpsertMyProfileRequest(string Username, string? Bio = null, string? ImageUrl = null);
-
-public sealed record PublicUserProfile(string Username, string? Bio, string? ImageUrl, DateTime CreatedAt);
-
-public sealed record MyUserProfile(string Username, string? Bio, string? ImageUrl, bool IsPrivate, DateTime CreatedAt);
