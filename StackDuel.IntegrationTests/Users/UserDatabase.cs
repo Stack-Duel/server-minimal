@@ -5,6 +5,17 @@ using Npgsql;
 
 namespace StackDuel.IntegrationTests.Users;
 
+internal sealed record SeedUser(string Sub, string Username)
+{
+    public string? Bio { get; init; }
+
+    public string? ImageUrl { get; init; }
+
+    public bool IsPrivate { get; init; }
+
+    public DateTime? UsernameLastChangedAt { get; init; }
+}
+
 internal sealed record StoredUser(
     Guid Id,
     string Username,
@@ -19,13 +30,8 @@ internal static class UserDatabase
 {
     public static async Task<Guid> InsertAsync(
         PostgresFixture postgres,
-        string sub,
-        string username,
-        string? bio = null,
-        string? imageUrl = null,
-        bool isPrivate = false,
-        DateTime? usernameLastChangedAt = null,
-        CancellationToken cancellationToken = default
+        SeedUser user,
+        CancellationToken cancellationToken
     )
     {
         Guid id = Guid.CreateVersion7();
@@ -41,12 +47,12 @@ internal static class UserDatabase
             new
             {
                 id,
-                sub,
-                username,
-                bio,
-                imageUrl,
-                usernameLastChangedAt,
-                isPrivate,
+                user.Sub,
+                user.Username,
+                user.Bio,
+                user.ImageUrl,
+                user.UsernameLastChangedAt,
+                user.IsPrivate,
             }
         );
 
@@ -56,7 +62,7 @@ internal static class UserDatabase
     public static async Task<StoredUser?> FindAsync(
         PostgresFixture postgres,
         string sub,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
     )
     {
         await using NpgsqlConnection connection = new(postgres.ConnectionString);

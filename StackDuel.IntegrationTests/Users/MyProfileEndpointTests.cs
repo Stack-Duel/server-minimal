@@ -16,12 +16,13 @@ public sealed class MyProfileEndpointTests(PostgresFixture postgres) : IDisposab
         const string Sub = "auth0|me-hit";
         await UserDatabase.InsertAsync(
             postgres,
-            Sub,
-            "me_hit",
-            bio: "my bio",
-            imageUrl: "https://example.com/me.png",
-            isPrivate: true,
-            cancellationToken: Token
+            new SeedUser(Sub, "me_hit")
+            {
+                Bio = "my bio",
+                ImageUrl = "https://example.com/me.png",
+                IsPrivate = true,
+            },
+            Token
         );
         using var client = _factory.ClientFor(Sub);
 

@@ -15,11 +15,8 @@ public sealed class PublicProfileEndpointTests(PostgresFixture postgres) : IDisp
     {
         await UserDatabase.InsertAsync(
             postgres,
-            "auth0|public-hit",
-            "public_hit",
-            bio: "a bio",
-            imageUrl: "https://example.com/a.png",
-            cancellationToken: Token
+            new SeedUser("auth0|public-hit", "public_hit") { Bio = "a bio", ImageUrl = "https://example.com/a.png" },
+            Token
         );
         using var client = _factory.AnonymousClient();
 
@@ -36,7 +33,7 @@ public sealed class PublicProfileEndpointTests(PostgresFixture postgres) : IDisp
     [Fact]
     public async Task MatchesTheUsernameCaseInsensitively()
     {
-        await UserDatabase.InsertAsync(postgres, "auth0|public-case", "Public_Case", cancellationToken: Token);
+        await UserDatabase.InsertAsync(postgres, new SeedUser("auth0|public-case", "Public_Case"), Token);
         using var client = _factory.AnonymousClient();
 
         var response = await client.GetAsync("/api/v1/users/PUBLIC_CASE", Token);
@@ -59,10 +56,8 @@ public sealed class PublicProfileEndpointTests(PostgresFixture postgres) : IDisp
     {
         await UserDatabase.InsertAsync(
             postgres,
-            "auth0|public-private",
-            "public_private",
-            isPrivate: true,
-            cancellationToken: Token
+            new SeedUser("auth0|public-private", "public_private") { IsPrivate = true },
+            Token
         );
         using var client = _factory.AnonymousClient();
 

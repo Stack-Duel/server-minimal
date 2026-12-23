@@ -42,7 +42,7 @@ public sealed class UpsertMyProfileEndpointTests(PostgresFixture postgres) : IDi
     public async Task UpdatesTheProfile_WhenTheCallerAlreadyExists()
     {
         const string Sub = "auth0|upsert-update";
-        await UserDatabase.InsertAsync(postgres, Sub, "upsert_update", bio: "old bio", cancellationToken: Token);
+        await UserDatabase.InsertAsync(postgres, new SeedUser(Sub, "upsert_update") { Bio = "old bio" }, Token);
         using var client = _factory.ClientFor(Sub);
 
         var response = await client.PutAsJsonAsync(
@@ -59,7 +59,7 @@ public sealed class UpsertMyProfileEndpointTests(PostgresFixture postgres) : IDi
     [Fact]
     public async Task ReturnsConflict_WhenTheUsernameBelongsToAnotherUser()
     {
-        await UserDatabase.InsertAsync(postgres, "auth0|upsert-owner", "taken_name", cancellationToken: Token);
+        await UserDatabase.InsertAsync(postgres, new SeedUser("auth0|upsert-owner", "taken_name"), Token);
         using var client = _factory.ClientFor("auth0|upsert-thief");
 
         var response = await client.PutAsJsonAsync("/api/v1/me", new { username = "taken_name" }, Token);
@@ -73,10 +73,8 @@ public sealed class UpsertMyProfileEndpointTests(PostgresFixture postgres) : IDi
         const string Sub = "auth0|upsert-cooldown";
         await UserDatabase.InsertAsync(
             postgres,
-            Sub,
-            "cooldown_name",
-            usernameLastChangedAt: DateTime.UtcNow.AddDays(-1),
-            cancellationToken: Token
+            new SeedUser(Sub, "cooldown_name") { UsernameLastChangedAt = DateTime.UtcNow.AddDays(-1) },
+            Token
         );
         using var client = _factory.ClientFor(Sub);
 
