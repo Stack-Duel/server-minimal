@@ -38,7 +38,7 @@ request:
     - name: apiV1
       value: /api/v1
     - name: profileUsername
-      value: example-player1
+      value: dylanthony
 bundled: false
 extensions:
   bruno:

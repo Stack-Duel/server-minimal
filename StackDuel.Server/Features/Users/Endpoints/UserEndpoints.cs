@@ -5,6 +5,7 @@ using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Contracts;
 using StackDuel.Server.Features.Users.Operations.GetMyProfile;
 using StackDuel.Server.Features.Users.Operations.GetPublicUserProfile;
+using StackDuel.Server.Features.Users.Operations.UpdateMyVisibility;
 using StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
 using ValidationError = Ardalis.Result.ValidationError;
 
@@ -41,6 +42,15 @@ public static class UserEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
+        me.MapPut("/visibility", UpdateMyVisibility)
+            .WithName("UpdateMyVisibility")
+            .Accepts<UpdateMyVisibilityRequest>("application/json")
+            .Produces<MyUserProfile>(StatusCodes.Status200OK)
+            .Produces<IEnumerable<ValidationError>>(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
         return endpoints;
     }
 
@@ -50,10 +60,9 @@ public static class UserEndpoints
         CancellationToken cancellationToken
     )
     {
-        if (string.IsNullOrWhiteSpace(username))
-            return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Profile not found.");
-
-        return (await mediator.Send(new GetPublicUserProfileQuery(username), cancellationToken)).ToMinimalApiResult();
+        return string.IsNullOrWhiteSpace(username)
+            ? Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Profile not found.")
+            : (await mediator.Send(new GetPublicUserProfileQuery(username), cancellationToken)).ToMinimalApiResult();
     }
 
     private static async Task<IResult> GetMyProfile(
@@ -62,13 +71,12 @@ public static class UserEndpoints
         CancellationToken cancellationToken
     )
     {
-        if (!user.HasSubject)
-            return Results.Problem(
+        return !user.HasSubject
+            ? Results.Problem(
                 statusCode: StatusCodes.Status401Unauthorized,
                 title: "The access token has no sub claim."
-            );
-
-        return (await mediator.Send(new GetMyProfileQuery(user.Sub), cancellationToken)).ToMinimalApiResult();
+            )
+            : (await mediator.Send(new GetMyProfileQuery(user.Sub), cancellationToken)).ToMinimalApiResult();
     }
 
     private static async Task<IResult> UpsertMyProfile(
@@ -78,14 +86,30 @@ public static class UserEndpoints
         CancellationToken cancellationToken
     )
     {
-        if (!user.HasSubject)
-            return Results.Problem(
+        return !user.HasSubject
+            ? Results.Problem(
                 statusCode: StatusCodes.Status401Unauthorized,
                 title: "The access token has no sub claim."
-            );
-
-        return (
+            )
+            : (
             await mediator.Send(new UpsertMyProfileCommand(user.Sub, request), cancellationToken)
+        ).ToMinimalApiResult();
+    }
+
+    private static async Task<IResult> UpdateMyVisibility(
+        UpdateMyVisibilityRequest request,
+        UserContext user,
+        IMediator mediator,
+        CancellationToken cancellationToken
+    )
+    {
+        return !user.HasSubject
+            ? Results.Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "The access token has no sub claim."
+            )
+            : (
+            await mediator.Send(new UpdateMyVisibilityCommand(user.Sub, request), cancellationToken)
         ).ToMinimalApiResult();
     }
 }

@@ -27,10 +27,9 @@ internal sealed class UserReadRepository(IDbSession session)
 
         return await connection.QuerySingleOrDefaultAsync<PublicUserProfile>(
             """
-            select username, bio, image_url, created_at
+            select username, bio, image_url, is_private, created_at
             from users
             where lower(username) = lower(@username)
-              and is_private = false
             """,
             new { username },
             session.Transaction
