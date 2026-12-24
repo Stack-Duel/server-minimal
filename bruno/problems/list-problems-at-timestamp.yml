@@ -1,0 +1,23 @@
+info:
+  name: List problems at a snapshot
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{baseUrl}}{{apiV1}}/problems?page=2&size=20&timestamp={{problemSnapshot}}"
+  auth:
+    type: none
+  params:
+    - name: page
+      value: "2"
+      type: query
+    - name: size
+      value: "20"
+      type: query
+    - name: timestamp
+      value: "{{problemSnapshot}}"
+      type: query
+  headers:
+    - name: Accept
+      value: application/json

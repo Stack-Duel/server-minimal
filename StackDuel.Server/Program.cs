@@ -1,22 +1,22 @@
-using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Ardalis.Result;
 using FluentValidation;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.OpenApi;
-using NetEscapades.AspNetCore.SecurityHeaders;
 using StackDuel.Kernel.Messaging;
-using StackDuel.Server;
 using StackDuel.Server.Behaviors;
+using StackDuel.Server.Features.Problems.Contracts;
+using StackDuel.Server.Features.Problems.Endpoints;
+using StackDuel.Server.Features.Problems.Operations.GetProblemsPageable;
 using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Contracts;
 using StackDuel.Server.Features.Users.Endpoints;
+using StackDuel.Server.Features.Users.Operations.UpdateMyVisibility;
 using StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
 using StackDuel.Server.Messaging;
 using StackDuel.Server.Platform.Http;
+using StackDuel.Server.Platform.Pagination;
 using StackDuel.Server.Platform.Persistence;
 
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -27,6 +27,7 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
 
     resolvers.Insert(0, PlatformJsonContext.Default);
     resolvers.Insert(0, UserJsonContext.Default);
+    resolvers.Insert(0, ProblemJsonContext.Default);
 });
 
 builder.Services.AddAuth0();
@@ -41,19 +42,28 @@ builder.Services.AddScoped<
     IPipelineBehavior<UpsertMyProfileCommand, Result<MyUserProfile>>,
     ValidationBehavior<UpsertMyProfileCommand, MyUserProfile>
 >();
+builder.Services.AddScoped<IValidator<UpdateMyVisibilityCommand>, UpdateMyVisibilityValidator>();
+builder.Services.AddScoped<
+    IPipelineBehavior<UpdateMyVisibilityCommand, Result<MyUserProfile>>,
+    ValidationBehavior<UpdateMyVisibilityCommand, MyUserProfile>
+>();
+builder.Services.AddScoped<IValidator<GetProblemsPageableQuery>, GetProblemsPageableValidator>();
+builder.Services.AddScoped<
+    IPipelineBehavior<GetProblemsPageableQuery, Result<PageResult<ProblemListItem>>>,
+    ValidationBehavior<GetProblemsPageableQuery, PageResult<ProblemListItem>>
+>();
 builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped(provider => new UserContext(
     provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
 ));
 
-string[] allowedOrigins = builder
+string[] allowedOrigins = [.. builder
     .Configuration.GetSection("Cors:AllowedOrigins")
     .GetChildren()
     .Select(value => value.Value)
     .Where(value => !string.IsNullOrWhiteSpace(value))
-    .Select(value => value!)
-    .ToArray();
+    .Select(value => value!)];
 
 builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy => policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod())
@@ -144,6 +154,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapApiGroup().MapUserEndpoints();
+app.MapApiGroup().MapUserEndpoints().MapProblemEndpoints();
 
 await app.RunAsync();

@@ -11,7 +11,7 @@ internal sealed class UserWriteRepository(IDbSession session, UserFactory factor
     {
         var connection = await session.GetConnectionAsync(cancellationToken);
 
-        RehydrateUserParams? state = await connection.QuerySingleOrDefaultAsync<RehydrateUserParams>(
+        var state = await connection.QuerySingleOrDefaultAsync<RehydrateUserParams>(
             """
             select id, username, sub, bio, image_url, tenant,
                    username_last_changed_at, created_at, setup_completed_at, is_private
