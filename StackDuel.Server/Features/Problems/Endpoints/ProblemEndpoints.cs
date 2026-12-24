@@ -1,0 +1,104 @@
+using Ardalis.Result.AspNetCore;
+using Mediator;
+using Microsoft.AspNetCore.RateLimiting;
+using StackDuel.Server.Features.Problems.Contracts;
+using StackDuel.Server.Features.Problems.Domain.Enums;
+using StackDuel.Server.Features.Problems.Operations.GetProblemsPageable;
+using StackDuel.Server.Platform.Pagination;
+using ValidationError = Ardalis.Result.ValidationError;
+using ProblemsPage = Ardalis.Result.Result<StackDuel.Server.Platform.Pagination.PageResult<StackDuel.Server.Features.Problems.Contracts.ProblemListItem>>;
+
+namespace StackDuel.Server.Features.Problems.Endpoints;
+
+public static class ProblemEndpoints
+{
+    public static IEndpointRouteBuilder MapProblemEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var problems = endpoints.MapGroup("/problems").WithTags("Problems").RequireRateLimiting("api");
+
+        problems
+            .MapGet("/", GetProblems)
+            .AllowAnonymous()
+            .WithName("GetProblems")
+            .WithSummary("Lists published problems.")
+            .WithDescription(
+                "Pages newest first by default. `orderBy` accepts Newest, Oldest, TitleAscending, "
+                    + "TitleDescending, DifficultyAscending, or DifficultyDescending. `tier` accepts Beginner, Easy, "
+                    + "Intermediate, Advanced, or Expert, and repeats for several tiers. `tags` matches any of the "
+                    + "given tags unless `matchAllTags` is true, and `excludeTags` removes problems carrying any of "
+                    + "them. `timestamp` pins the page to "
+                    + "problems published at or before it, so results do not shift while paging."
+            )
+            .Produces<PageResult<ProblemListItem>>(StatusCodes.Status200OK)
+            .Produces<IEnumerable<ValidationError>>(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        return endpoints;
+    }
+
+    private static async Task<IResult> GetProblems(
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        int? page = null,
+        int? size = null,
+        DateTime? timestamp = null,
+        string? search = null,
+        string[]? tags = null,
+        bool matchAllTags = false,
+        string[]? excludeTags = null,
+        int? minDifficulty = null,
+        int? maxDifficulty = null,
+        string[]? tier = null,
+        string? orderBy = null
+    )
+    {
+        List<ValidationError> errors = [];
+        var sortOrder = ParseSortOrder(orderBy, errors);
+        var tiers = ParseTiers(tier, errors);
+
+        if (errors.Count > 0)
+            return ProblemsPage.Invalid(errors).ToMinimalApiResult();
+
+        GetProblemsPageableQuery query = new(
+            new PageRequest(page, size, timestamp),
+            new ProblemFilter(search, tags, matchAllTags, excludeTags, minDifficulty, maxDifficulty, tiers, sortOrder)
+        );
+
+        return (await mediator.Send(query, cancellationToken)).ToMinimalApiResult();
+    }
+
+    private static ProblemSortOrder ParseSortOrder(string? orderBy, List<ValidationError> errors)
+    {
+        if (string.IsNullOrWhiteSpace(orderBy))
+            return ProblemSortOrder.Newest;
+
+        if (Enum.TryParse(orderBy, ignoreCase: true, out ProblemSortOrder sortOrder) && Enum.IsDefined(sortOrder))
+            return sortOrder;
+
+        errors.Add(new ValidationError("orderBy", $"'{orderBy}' is not a sort order. {AllowedSortOrders}"));
+
+        return ProblemSortOrder.Newest;
+    }
+
+    private static List<DifficultyTier> ParseTiers(string[]? tiers, List<ValidationError> errors)
+    {
+        List<DifficultyTier> parsed = [];
+
+        foreach (string value in tiers ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                continue;
+
+            if (Enum.TryParse(value, ignoreCase: true, out DifficultyTier tier) && Enum.IsDefined(tier))
+                parsed.Add(tier);
+            else
+                errors.Add(new ValidationError("tier", $"'{value}' is not a difficulty tier. {AllowedTiers}"));
+        }
+
+        return parsed;
+    }
+
+    private static string AllowedSortOrders => $"Allowed values: {string.Join(", ", Enum.GetNames<ProblemSortOrder>())}.";
+
+    private static string AllowedTiers => $"Allowed values: {string.Join(", ", Enum.GetNames<DifficultyTier>())}.";
+}

@@ -1,5 +1,6 @@
 using Npgsql;
 using StackDuel.Kernel.Domain;
+using StackDuel.Server.Features.Problems.Persistence;
 using StackDuel.Server.Features.Users.Domain.Factories;
 using StackDuel.Server.Features.Users.Persistence;
 
@@ -23,6 +24,8 @@ public static class PersistenceExtensions
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<DbSession>());
 
         services.AddScoped<IAdvisoryLockService, AdvisoryLockService>();
+
+        services.AddScoped<ProblemReadRepository>();
 
         services.AddScoped<UserReadRepository>();
         services.AddScoped<UserWriteRepository>();

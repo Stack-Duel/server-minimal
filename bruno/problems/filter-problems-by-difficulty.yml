@@ -1,0 +1,26 @@
+info:
+  name: Filter problems by difficulty
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}{{apiV1}}/problems?minDifficulty=201&maxDifficulty=1000&tier=Easy&tier=Intermediate"
+  auth:
+    type: none
+  params:
+    - name: minDifficulty
+      value: "201"
+      type: query
+    - name: maxDifficulty
+      value: "1000"
+      type: query
+    - name: tier
+      value: Easy
+      type: query
+    - name: tier
+      value: Intermediate
+      type: query
+  headers:
+    - name: Accept
+      value: application/json

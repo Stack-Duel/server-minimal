@@ -39,6 +39,12 @@ request:
       value: /api/v1
     - name: profileUsername
       value: dylanthony
+    - name: problemSearch
+      value: two sum
+    - name: problemTag
+      value: arrays
+    - name: problemSnapshot
+      value: 2026-12-23T00:00:00Z
 bundled: false
 extensions:
   bruno:
