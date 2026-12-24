@@ -37,6 +37,21 @@ public sealed class PageRequestTests
     }
 
     [Fact]
+    public void ClampsThePageToTheAllowedMaximum()
+    {
+        Assert.Equal(PageRequest.MaxPage, new PageRequest(int.MaxValue).Page);
+    }
+
+    [Fact]
+    public void KeepsTheOffsetPositiveAtTheLastPage()
+    {
+        PageRequest request = new(int.MaxValue, PageRequest.MaxSize);
+
+        Assert.True(request.Offset > 0);
+        Assert.Equal((long)(PageRequest.MaxPage - 1) * PageRequest.MaxSize, request.Offset);
+    }
+
+    [Fact]
     public void DefaultsTheTimestampToNow()
     {
         DateTime before = DateTime.UtcNow;

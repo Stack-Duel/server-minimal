@@ -22,6 +22,8 @@ internal sealed record SeedProblem(string Title)
 
     public DateTime? CreatedAt { get; init; }
 
+    public DateTime? PublishedAt { get; init; }
+
     public IReadOnlyList<SeedProblemVersion> Versions { get; init; } = [new SeedProblemVersion()];
 }
 
@@ -66,7 +68,7 @@ internal static class ProblemDatabase
         );
 
         foreach (SeedProblemVersion version in problem.Versions)
-            await PublishVersionAsync(connection, id, version, cancellationToken);
+            await PublishVersionAsync(connection, id, version, problem.PublishedAt, cancellationToken);
 
         foreach (string tag in problem.Tags)
         {
@@ -89,6 +91,7 @@ internal static class ProblemDatabase
         NpgsqlConnection connection,
         Guid problemId,
         SeedProblemVersion version,
+        DateTime? publishedAt,
         CancellationToken cancellationToken
     )
     {
@@ -131,10 +134,10 @@ internal static class ProblemDatabase
             """
             update problems
             set has_unpublished_changes = false,
-                published_at = coalesce(published_at, now())
+                published_at = coalesce(@publishedAt, published_at, now())
             where id = @problemId
             """,
-            new { problemId }
+            new { problemId, publishedAt }
         );
     }
 

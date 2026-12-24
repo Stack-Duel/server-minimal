@@ -1,5 +1,6 @@
 using Ardalis.Result.AspNetCore;
 using Mediator;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Domain.Enums;
@@ -43,12 +44,12 @@ public static class ProblemEndpoints
         int? size = null,
         DateTime? timestamp = null,
         string? search = null,
-        string[]? tags = null,
+        [FromQuery] string[]? tags = null,
         bool matchAllTags = false,
-        string[]? excludeTags = null,
+        [FromQuery] string[]? excludeTags = null,
         int? minDifficulty = null,
         int? maxDifficulty = null,
-        string[]? tier = null,
+        [FromQuery] string[]? tier = null,
         string? orderBy = null
     )
     {
@@ -72,7 +73,11 @@ public static class ProblemEndpoints
         if (string.IsNullOrWhiteSpace(orderBy))
             return ProblemSortOrder.Newest;
 
-        if (Enum.TryParse(orderBy, ignoreCase: true, out ProblemSortOrder sortOrder) && Enum.IsDefined(sortOrder))
+        if (
+            !orderBy.All(char.IsAsciiDigit)
+            && Enum.TryParse(orderBy, ignoreCase: true, out ProblemSortOrder sortOrder)
+            && Enum.IsDefined(sortOrder)
+        )
             return sortOrder;
 
         errors.Add(new ValidationError("orderBy", $"'{orderBy}' is not a sort order. {AllowedSortOrders}"));
@@ -89,7 +94,11 @@ public static class ProblemEndpoints
             if (string.IsNullOrWhiteSpace(value))
                 continue;
 
-            if (Enum.TryParse(value, ignoreCase: true, out DifficultyTier tier) && Enum.IsDefined(tier))
+            if (
+                !value.All(char.IsAsciiDigit)
+                && Enum.TryParse(value, ignoreCase: true, out DifficultyTier tier)
+                && Enum.IsDefined(tier)
+            )
                 parsed.Add(tier);
             else
                 errors.Add(new ValidationError("tier", $"'{value}' is not a difficulty tier. {AllowedTiers}"));

@@ -1,6 +1,7 @@
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Domain.Enums;
 using StackDuel.Server.Features.Problems.Domain.Exceptions;
+using StackDuel.Server.Features.Problems.Persistence;
 using StackDuel.Server.Features.Problems.Domain.ValueObjects;
 
 namespace StackDuel.Server.Tests.Features.Problems;
@@ -194,5 +195,19 @@ public sealed class SlugTests
     public void RejectsAMalformedSlug(string slug)
     {
         Assert.Throws<InvalidSlugException>(() => new Slug(slug));
+    }
+}
+
+public sealed class LikePatternEscapingTests
+{
+    [Theory]
+    [InlineData("%", @"\%")]
+    [InlineData("_", @"\_")]
+    [InlineData(@"\", @"\\")]
+    [InlineData("100%_sure", @"100\%\_sure")]
+    [InlineData("two sum", "two sum")]
+    public void EscapesTheMetacharactersPostgresWouldTreatAsWildcards(string term, string expected)
+    {
+        Assert.Equal(expected, ProblemReadRepository.EscapeLikePattern(term));
     }
 }

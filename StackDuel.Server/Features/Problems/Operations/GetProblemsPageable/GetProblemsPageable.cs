@@ -63,12 +63,24 @@ internal sealed class GetProblemsPageableValidator : AbstractValidator<GetProble
             .WithMessage("MinDifficulty cannot be greater than MaxDifficulty.")
             .OverridePropertyName("MinDifficulty");
 
-        RuleForEach(query => query.Filter.TagNames)
-            .MaximumLength(TagLimits.MaxLength)
+        RuleFor(query => query.Filter.Search)
+            .MaximumLength(MaxSearchLength)
+            .OverridePropertyName("Search");
+
+        RuleFor(query => query.Filter.TagNames)
+            .Must(tags => tags.Count <= MaxTags)
+            .WithMessage($"No more than {MaxTags} tags can be requested at once.")
             .OverridePropertyName("Tags");
 
+        RuleForEach(query => query.Filter.TagNames).MaximumLength(Tag.MaxLength).OverridePropertyName("Tags");
+
+        RuleFor(query => query.Filter.ExcludedTagNames)
+            .Must(tags => tags.Count <= MaxTags)
+            .WithMessage($"No more than {MaxTags} tags can be excluded at once.")
+            .OverridePropertyName("ExcludeTags");
+
         RuleForEach(query => query.Filter.ExcludedTagNames)
-            .MaximumLength(TagLimits.MaxLength)
+            .MaximumLength(Tag.MaxLength)
             .OverridePropertyName("ExcludeTags");
 
         RuleFor(query => query.Filter)
@@ -77,8 +89,7 @@ internal sealed class GetProblemsPageableValidator : AbstractValidator<GetProble
             .OverridePropertyName("ExcludeTags");
     }
 
-    private static class TagLimits
-    {
-        public const int MaxLength = 50;
-    }
+    private const int MaxTags = 25;
+
+    private const int MaxSearchLength = 100;
 }

@@ -18,18 +18,18 @@ public sealed record Difficulty
 
     public override string ToString() => $"{Value} ({Tier})";
 
-    public static readonly int BeginnerMin = 0;
-    public static readonly int BeginnerMax = 200;
-    public static readonly int EasyMin = 201;
-    public static readonly int EasyMax = 500;
-    public static readonly int IntermediateMin = 501;
-    public static readonly int IntermediateMax = 1000;
-    public static readonly int AdvancedMin = 1001;
-    public static readonly int AdvancedMax = 2000;
-    public static readonly int ExpertMin = 2001;
-    public static readonly int MinValue = 0;
+    public const int BeginnerMin = 0;
+    public const int BeginnerMax = 200;
+    public const int EasyMin = 201;
+    public const int EasyMax = 500;
+    public const int IntermediateMin = 501;
+    public const int IntermediateMax = 1000;
+    public const int AdvancedMin = 1001;
+    public const int AdvancedMax = 2000;
+    public const int ExpertMin = 2001;
+    public const int MinValue = 0;
 
-    public static readonly int MaxValue = 4000;
+    public const int MaxValue = 4000;
 
     public DifficultyTier Tier =>
         Value switch

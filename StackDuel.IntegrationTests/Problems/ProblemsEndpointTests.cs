@@ -148,6 +148,7 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
                 new SeedProblem($"Paged Slice {index}")
                 {
                     CreatedAt = baseline.AddDays(index),
+                    PublishedAt = baseline.AddDays(index),
                 },
                 Token
             );
@@ -186,12 +187,20 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
 
         await ProblemDatabase.InsertAsync(
             postgres,
-            new SeedProblem("Snapshot Before") { CreatedAt = cutoff.AddDays(-1) },
+            new SeedProblem("Snapshot Before")
+            {
+                CreatedAt = cutoff.AddDays(-10),
+                PublishedAt = cutoff.AddDays(-1),
+            },
             Token
         );
         await ProblemDatabase.InsertAsync(
             postgres,
-            new SeedProblem("Snapshot After") { CreatedAt = cutoff.AddDays(1) },
+            new SeedProblem("Snapshot After")
+            {
+                CreatedAt = cutoff.AddDays(-10),
+                PublishedAt = cutoff.AddDays(1),
+            },
             Token
         );
         using var client = _factory.AnonymousClient();
@@ -199,6 +208,36 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
         var page = await GetPageAsync(client, $"search=snapshot-&timestamp={cutoff:O}");
 
         Assert.Equal("snapshot-before", Assert.Single(page.Results).Slug);
+    }
+
+    [Fact]
+    public async Task OrdersByPublicationRatherThanCreation()
+    {
+        DateTime baseline = new(2025, 4, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        await ProblemDatabase.InsertAsync(
+            postgres,
+            new SeedProblem("Authored First")
+            {
+                CreatedAt = baseline,
+                PublishedAt = baseline.AddDays(30),
+            },
+            Token
+        );
+        await ProblemDatabase.InsertAsync(
+            postgres,
+            new SeedProblem("Authored Second")
+            {
+                CreatedAt = baseline.AddDays(10),
+                PublishedAt = baseline.AddDays(11),
+            },
+            Token
+        );
+        using var client = _factory.AnonymousClient();
+
+        var page = await GetPageAsync(client, "search=authored-&orderBy=Newest");
+
+        Assert.Equal(["authored-first", "authored-second"], page.Results.Select(problem => problem.Slug));
     }
 
     [Fact]
@@ -245,6 +284,61 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
         Assert.Equal(["recursion", "trees"], page.Results[0].Tags);
         Assert.Equal(["recursion"], page.Results[1].Tags);
         Assert.Equal(tagId, await ProblemDatabase.EnsureTagAsync(postgres, "Recursion", Token));
+    }
+
+    [Fact]
+    public async Task RequiresEveryTag_WhenMatchAllTagsIsSet()
+    {
+        await ProblemDatabase.InsertAsync(
+            postgres,
+            new SeedProblem("All Tags Both") { Tags = ["graphs", "dynamic_programming"] },
+            Token
+        );
+        await ProblemDatabase.InsertAsync(
+            postgres,
+            new SeedProblem("All Tags One") { Tags = ["graphs"] },
+            Token
+        );
+        using var client = _factory.AnonymousClient();
+
+        var anyOf = await GetPageAsync(client, "search=all-tags&tags=graphs&tags=dynamic_programming");
+        var allOf = await GetPageAsync(
+            client,
+            "search=all-tags&tags=graphs&tags=dynamic_programming&matchAllTags=true"
+        );
+
+        Assert.Equal(2, anyOf.Total);
+        Assert.Equal("all-tags-both", Assert.Single(allOf.Results).Slug);
+    }
+
+    [Fact]
+    public async Task RemovesProblemsCarryingAnExcludedTag()
+    {
+        await ProblemDatabase.InsertAsync(
+            postgres,
+            new SeedProblem("Excluded Keeper") { Tags = ["arrays"] },
+            Token
+        );
+        await ProblemDatabase.InsertAsync(
+            postgres,
+            new SeedProblem("Excluded Dropped") { Tags = ["arrays", "regex"] },
+            Token
+        );
+        using var client = _factory.AnonymousClient();
+
+        var page = await GetPageAsync(client, "search=excluded-&tags=arrays&excludeTags=regex");
+
+        Assert.Equal("excluded-keeper", Assert.Single(page.Results).Slug);
+    }
+
+    [Fact]
+    public async Task RejectsATagThatIsBothRequiredAndExcluded()
+    {
+        using var client = _factory.AnonymousClient();
+
+        var response = await client.GetAsync("/api/v1/problems?tags=arrays&excludeTags=ARRAYS", Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -368,6 +462,33 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
         var response = await client.GetAsync("/api/v1/problems?maxDifficulty=99999", Token);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("%")]
+    [InlineData("_")]
+    [InlineData("%%%")]
+    [InlineData("a_c")]
+    public async Task TreatsLikeMetacharactersAsLiteralText(string search)
+    {
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Literal Match Probe"), Token);
+        using var client = _factory.AnonymousClient();
+
+        var page = await GetPageAsync(client, $"search={Uri.EscapeDataString(search)}");
+
+        Assert.Empty(page.Results);
+        Assert.Equal(0, page.Total);
+    }
+
+    [Fact]
+    public async Task ReturnsAnEmptyPage_WhenAPageIsFarPastTheEnd()
+    {
+        using var client = _factory.AnonymousClient();
+
+        var page = await GetPageAsync(client, "page=2000000000&size=200");
+
+        Assert.Empty(page.Results);
+        Assert.Equal(PageRequest.MaxPage, page.Page);
     }
 
     [Fact]

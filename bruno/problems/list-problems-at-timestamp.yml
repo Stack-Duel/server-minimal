@@ -1,7 +1,7 @@
 info:
   name: List problems at a snapshot
   type: http
-  seq: 6
+  seq: 9
 
 http:
   method: GET

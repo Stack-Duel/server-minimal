@@ -26,7 +26,7 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
 
     private ProblemDetails ClientError(HttpContext httpContext, BadHttpRequestException exception)
     {
-        LogBadRequest(logger, exception.StatusCode, httpContext.Request.Path, exception.Message);
+        LogBadRequest(logger, exception.StatusCode, httpContext.Request.Path.Value ?? string.Empty, exception.Message);
 
         return new ProblemDetails
         {

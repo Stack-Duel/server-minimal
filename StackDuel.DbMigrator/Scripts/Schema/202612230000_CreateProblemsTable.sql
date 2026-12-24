@@ -25,7 +25,9 @@ create table problems (
 
 create unique index ux_problems_slug_lower on problems (lower(slug));
 
-create index ix_problems_published on problems (status, id) where deleted_at is null;
+create index ix_problems_published on problems (status, published_at desc) where deleted_at is null;
+
+create index ix_problems_published_title on problems (status, title) where deleted_at is null;
 
 create table problem_versions (
     id uuid primary key,

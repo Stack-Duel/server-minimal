@@ -29,8 +29,9 @@ internal sealed class ProblemReadRepository(IDbSession session)
         join problem_versions v on v.problem_id = p.id and v.superseded_at is null
         where p.status = @status
           and p.deleted_at is null
-          and p.created_at <= @timestamp
-          and (@term is null or p.title ilike @term or p.slug ilike @term)
+          and p.published_at is not null
+          and p.published_at <= @timestamp
+          and (@term is null or p.title ilike @term escape '\' or p.slug ilike @term escape '\')
           and (@minDifficulty is null or v.difficulty >= @minDifficulty)
           and (@maxDifficulty is null or v.difficulty <= @maxDifficulty)
           and (
@@ -72,8 +73,8 @@ internal sealed class ProblemReadRepository(IDbSession session)
         select p.id, p.slug, p.title, v.difficulty, v.version_number
         {PublishedFilter}
         order by
-            case when @sortOrder = 0 then p.created_at end desc,
-            case when @sortOrder = 1 then p.created_at end asc,
+            case when @sortOrder = 0 then p.published_at end desc,
+            case when @sortOrder = 1 then p.published_at end asc,
             case when @sortOrder = 2 then p.title end asc,
             case when @sortOrder = 3 then p.title end desc,
             case when @sortOrder = 4 then v.difficulty end asc,
@@ -90,6 +91,11 @@ internal sealed class ProblemReadRepository(IDbSession session)
         order by t.name
         """;
 
+    internal static string EscapeLikePattern(string term) =>
+        term.Replace(@"\", @"\\", StringComparison.Ordinal)
+            .Replace("%", @"\%", StringComparison.Ordinal)
+            .Replace("_", @"\_", StringComparison.Ordinal);
+
     public async Task<ProblemPage> GetPublishedPageAsync(
         PageRequest page,
         ProblemFilter filter,
@@ -97,7 +103,7 @@ internal sealed class ProblemReadRepository(IDbSession session)
     )
     {
         var connection = await session.GetConnectionAsync(cancellationToken);
-        string? term = filter.SearchTerm is null ? null : $"%{filter.SearchTerm}%";
+        string? term = filter.SearchTerm is null ? null : $"%{EscapeLikePattern(filter.SearchTerm)}%";
         var criteria = new
         {
             status = (short)ProblemStatus.Published,
