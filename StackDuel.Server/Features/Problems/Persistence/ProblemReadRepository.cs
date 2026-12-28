@@ -20,6 +20,15 @@ internal sealed record ProblemPage(IReadOnlyList<ProblemListRow> Rows, int Total
 
 internal sealed record ProblemRow(Guid Id, string Slug, string Title, int Difficulty, int VersionNumber);
 
+internal sealed record ProblemDetailRow(
+    Guid Id,
+    string Slug,
+    string Title,
+    string Question,
+    int Difficulty,
+    int VersionNumber
+);
+
 internal sealed record ProblemTagRow(Guid ProblemId, string Name);
 
 internal sealed class ProblemReadRepository(IDbSession session)
@@ -95,6 +104,35 @@ internal sealed class ProblemReadRepository(IDbSession session)
         term.Replace(@"\", @"\\", StringComparison.Ordinal)
             .Replace("%", @"\%", StringComparison.Ordinal)
             .Replace("_", @"\_", StringComparison.Ordinal);
+
+    public async Task<ProblemDetailRow?> FindPublishedBySlugAsync(string slug, CancellationToken cancellationToken)
+    {
+        var connection = await session.GetConnectionAsync(cancellationToken);
+
+        return await connection.QuerySingleOrDefaultAsync<ProblemDetailRow>(
+            """
+            select p.id, p.slug, p.title, v.question, v.difficulty, v.version_number
+            from problems p
+            join problem_versions v on v.problem_id = p.id and v.superseded_at is null
+            where lower(p.slug) = lower(@slug)
+              and p.status = @status
+              and p.deleted_at is null
+              and p.published_at <= now()
+            """,
+            new { slug, status = (short)ProblemStatus.Published },
+            session.Transaction
+        );
+    }
+
+    public async Task<IReadOnlyList<string>> GetTagNamesAsync(Guid problemId, CancellationToken cancellationToken)
+    {
+        var connection = await session.GetConnectionAsync(cancellationToken);
+        Guid[] problemIds = [problemId];
+
+        var rows = await connection.QueryAsync<ProblemTagRow>(TagsSql, new { problemIds }, session.Transaction);
+
+        return [.. rows.Select(row => row.Name)];
+    }
 
     public async Task<ProblemPage> GetPublishedPageAsync(
         PageRequest page,

@@ -5,6 +5,7 @@ namespace StackDuel.Server.Features.Problems.Contracts;
 
 [JsonSerializable(typeof(PageResult<ProblemListItem>))]
 [JsonSerializable(typeof(ProblemListItem))]
+[JsonSerializable(typeof(ProblemDetail))]
 [JsonSerializable(typeof(DateTime?))]
 [JsonSerializable(typeof(string[]))]
 [JsonSerializable(typeof(bool))]

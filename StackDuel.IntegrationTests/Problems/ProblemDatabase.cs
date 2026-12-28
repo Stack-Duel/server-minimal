@@ -42,6 +42,14 @@ internal static class ProblemDatabase
 
         await connection.ExecuteAsync(
             """
+            delete from problems
+            where lower(slug) = lower(@slug)
+            """,
+            new { problem.Slug }
+        );
+
+        await connection.ExecuteAsync(
+            """
             insert into problems (id, slug, title, question, difficulty, status, created_at, deleted_at)
             values (
                 @id,
@@ -99,6 +107,16 @@ internal static class ProblemDatabase
 
         await connection.ExecuteAsync(
             """
+            update problem_versions
+            set superseded_at = now()
+            where problem_id = @problemId
+              and superseded_at is null
+            """,
+            new { problemId }
+        );
+
+        await connection.ExecuteAsync(
+            """
             insert into problem_versions (id, problem_id, version_number, question, difficulty)
             select
                 @versionId,
@@ -121,23 +139,38 @@ internal static class ProblemDatabase
 
         await connection.ExecuteAsync(
             """
-            update problem_versions
-            set superseded_at = now()
-            where problem_id = @problemId
-              and id <> @versionId
-              and superseded_at is null
-            """,
-            new { versionId, problemId }
-        );
-
-        await connection.ExecuteAsync(
-            """
             update problems
             set has_unpublished_changes = false,
                 published_at = coalesce(@publishedAt, published_at, now())
             where id = @problemId
             """,
             new { problemId, publishedAt }
+        );
+    }
+
+    public static async Task EditDraftAsync(
+        PostgresFixture postgres,
+        Guid problemId,
+        string question,
+        int difficulty,
+        CancellationToken cancellationToken
+    )
+    {
+        await using NpgsqlConnection connection = new(postgres.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        await connection.ExecuteAsync(
+            """
+            update problems
+            set question = @question, difficulty = @difficulty, has_unpublished_changes = true
+            where id = @problemId
+            """,
+            new
+            {
+                problemId,
+                question,
+                difficulty,
+            }
         );
     }
 

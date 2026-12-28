@@ -17,9 +17,7 @@ public sealed partial record Slug
             throw new InvalidSlugException($"Slug must be between {MinLength} and {MaxLength} characters.");
 
         if (!SlugPattern().IsMatch(trimmed))
-            throw new InvalidSlugException(
-                "Slug must be lowercase letters and digits, separated by single hyphens."
-            );
+            throw new InvalidSlugException("Slug must be lowercase letters and digits, separated by single hyphens.");
 
         Value = trimmed;
     }
