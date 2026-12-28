@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}{{apiV1}}/problems?page=1&size=20"
+  url: "{{baseUrl}}{{apiV1}}/problems?page=1&size=20&timestamp={{$isoTimestamp}}"
   auth:
     type: none
   params:
@@ -14,6 +14,9 @@ http:
       type: query
     - name: size
       value: "20"
+      type: query
+    - name: timestamp
+      value: "{{$isoTimestamp}}"
       type: query
   headers:
     - name: Accept
