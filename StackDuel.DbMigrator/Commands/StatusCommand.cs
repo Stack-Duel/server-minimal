@@ -76,9 +76,10 @@ internal static class StatusCommand
 
         foreach (var status in statuses.Where(status => status.OrphanedScripts.Count > 0))
         {
+            string orphans = Markup.Escape(string.Join(", ", status.OrphanedScripts));
+
             AnsiConsole.MarkupLine(
-                $"[yellow]{status.Group.Name}[/] journals scripts missing from this build: "
-                    + Markup.Escape(string.Join(", ", status.OrphanedScripts))
+                $"[yellow]{status.Group.Name}[/] journals scripts missing from this build: {orphans}"
             );
         }
     }

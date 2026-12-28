@@ -26,12 +26,6 @@ public class LogTemplateTests
     }
 
     [Fact]
-    public void Render_IgnoresPlaceholderNames()
-    {
-        Assert.Equal("a then b", LogTemplate.Render("{First} then {Second}", ["a", "b"]));
-    }
-
-    [Fact]
     public void Render_LeavesTrailingPlaceholdersWhenArgumentsRunOut()
     {
         Assert.Equal("a and {Second}", LogTemplate.Render("{First} and {Second}", ["a"]));

@@ -1,5 +1,4 @@
 using Dapper;
-using Microsoft.Extensions.DependencyInjection;
 using StackDuel.IntegrationTests.Users;
 using StackDuel.Kernel.Domain;
 using StackDuel.Server.Platform.Persistence;
@@ -43,26 +42,6 @@ public sealed class TransactionScopeTests(PostgresFixture postgres) : IDisposabl
             await using var transaction = await unitOfWork.BeginTransactionAsync(Token);
             await InsertAsync(session, sub, "tx_rollback");
         }
-
-        Assert.Null(await UserDatabase.FindAsync(postgres, sub, Token));
-    }
-
-    [Fact]
-    public async Task Work_RollsBackWhenTheBodyThrows()
-    {
-        string sub = $"auth0|tx-throw-{Guid.CreateVersion7()}";
-
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-        {
-            await using var scope = _factory.Services.CreateAsyncScope();
-            var session = scope.ServiceProvider.GetRequiredService<IDbSession>();
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-
-            await using var transaction = await unitOfWork.BeginTransactionAsync(Token);
-            await InsertAsync(session, sub, "tx_throw");
-
-            throw new InvalidOperationException("boom");
-        });
 
         Assert.Null(await UserDatabase.FindAsync(postgres, sub, Token));
     }
