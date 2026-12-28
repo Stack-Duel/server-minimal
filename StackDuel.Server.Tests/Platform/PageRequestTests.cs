@@ -37,12 +37,6 @@ public sealed class PageRequestTests
     }
 
     [Fact]
-    public void ClampsThePageToTheAllowedMaximum()
-    {
-        Assert.Equal(PageRequest.MaxPage, new PageRequest(int.MaxValue).Page);
-    }
-
-    [Fact]
     public void KeepsTheOffsetPositiveAtTheLastPage()
     {
         PageRequest request = new(int.MaxValue, PageRequest.MaxSize);

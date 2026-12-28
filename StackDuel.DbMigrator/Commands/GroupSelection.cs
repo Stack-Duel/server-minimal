@@ -25,9 +25,10 @@ internal static class GroupSelection
 
             if (match is null)
             {
+                string accepted = string.Join(", ", allowed.Select(group => group.Name));
+
                 AnsiConsole.MarkupLine(
-                    $"[red]Unknown group '{Markup.Escape(name)}'.[/] This command accepts: "
-                        + string.Join(", ", allowed.Select(group => group.Name))
+                    $"[red]Unknown group '{Markup.Escape(name)}'.[/] This command accepts: {accepted}"
                 );
                 selected = [];
                 return false;

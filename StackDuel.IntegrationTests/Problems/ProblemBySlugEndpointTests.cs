@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Domain.Enums;
 

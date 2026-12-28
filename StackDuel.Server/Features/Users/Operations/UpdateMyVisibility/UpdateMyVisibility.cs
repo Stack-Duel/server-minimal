@@ -3,7 +3,6 @@ using FluentValidation;
 using StackDuel.Kernel.Domain;
 using StackDuel.Kernel.Messaging;
 using StackDuel.Server.Features.Users.Contracts;
-using StackDuel.Server.Features.Users.Domain.Entities;
 using StackDuel.Server.Features.Users.Persistence;
 
 namespace StackDuel.Server.Features.Users.Operations.UpdateMyVisibility;

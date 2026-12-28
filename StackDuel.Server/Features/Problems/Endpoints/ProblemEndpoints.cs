@@ -1,7 +1,7 @@
 using Ardalis.Result.AspNetCore;
 using Mediator;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Domain.Enums;
 using StackDuel.Server.Features.Problems.Operations.GetProblemBySlug;
@@ -24,16 +24,20 @@ public static class ProblemEndpoints
             .WithName("GetProblems")
             .WithSummary("Lists published problems.")
             .WithDescription(
-                "Pages newest first by default. `orderBy` accepts Newest, Oldest, TitleAscending, "
-                    + "TitleDescending, DifficultyAscending, or DifficultyDescending. `tier` accepts Beginner, Easy, "
-                    + "Intermediate, Advanced, or Expert, and repeats for several tiers. `tags` matches any of the "
-                    + "given tags unless `matchAllTags` is true, and `excludeTags` removes problems carrying any of "
-                    + "them. `timestamp` pins the page to "
-                    + "problems published at or before it, so results do not shift while paging."
+                """
+                Pages newest first by default.
+
+                - `orderBy`: Newest, Oldest, TitleAscending, TitleDescending, DifficultyAscending, or DifficultyDescending.
+                - `tier`: Beginner, Easy, Intermediate, Advanced, or Expert. Repeat it for several tiers.
+                - `tags`: matches any of the given tags, or all of them when `matchAllTags` is true.
+                - `excludeTags`: removes problems carrying any of these tags.
+                - `timestamp`: only includes problems published at or before it, so results do not shift while paging.
+                """
             )
             .Produces<PageResult<ProblemListItem>>(StatusCodes.Status200OK)
             .Produces<IEnumerable<ValidationError>>(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .AddOpenApiOperationTransformer(MarkParametersOptional);
 
         problems
             .MapGet("/{slug}", GetProblemBySlug)
@@ -47,32 +51,43 @@ public static class ProblemEndpoints
         return endpoints;
     }
 
+    private static Task MarkParametersOptional(
+        OpenApiOperation operation,
+        OpenApiOperationTransformerContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        foreach (var parameter in (operation.Parameters ?? []).OfType<OpenApiParameter>())
+            parameter.Required = false;
+
+        return Task.CompletedTask;
+    }
+
     private static async Task<IResult> GetProblems(
+        [AsParameters] GetProblemsRequest request,
         IMediator mediator,
-        CancellationToken cancellationToken,
-        int? page = null,
-        int? size = null,
-        DateTime? timestamp = null,
-        string? search = null,
-        [FromQuery] string[]? tags = null,
-        bool matchAllTags = false,
-        [FromQuery] string[]? excludeTags = null,
-        int? minDifficulty = null,
-        int? maxDifficulty = null,
-        [FromQuery] string[]? tier = null,
-        string? orderBy = null
+        CancellationToken cancellationToken
     )
     {
         List<ValidationError> errors = [];
-        var sortOrder = ParseSortOrder(orderBy, errors);
-        var tiers = ParseTiers(tier, errors);
+        var sortOrder = ParseSortOrder(request.OrderBy, errors);
+        var tiers = ParseTiers(request.Tier, errors);
 
         if (errors.Count > 0)
             return ProblemsPage.Invalid(errors).ToMinimalApiResult();
 
         GetProblemsPageableQuery query = new(
-            new PageRequest(page, size, timestamp),
-            new ProblemFilter(search, tags, matchAllTags, excludeTags, minDifficulty, maxDifficulty, tiers, sortOrder)
+            new PageRequest(request.Page, request.Size, request.Timestamp),
+            new ProblemFilter(
+                request.Search,
+                request.Tags,
+                request.MatchAllTags ?? false,
+                request.ExcludeTags,
+                request.MinDifficulty,
+                request.MaxDifficulty,
+                tiers,
+                sortOrder
+            )
         );
 
         return (await mediator.Send(query, cancellationToken)).ToMinimalApiResult();

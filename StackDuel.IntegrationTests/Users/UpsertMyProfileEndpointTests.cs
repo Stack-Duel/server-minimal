@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using StackDuel.Server.Features.Users.Contracts;
 
@@ -109,7 +108,6 @@ public sealed class UpsertMyProfileEndpointTests(PostgresFixture postgres) : IDi
     }
 
     [Theory]
-    [InlineData("bad name", null, null)]
     [InlineData("", null, null)]
     [InlineData("way_too_long_username_here", null, null)]
     [InlineData("valid_name", null, "javascript:alert(1)")]

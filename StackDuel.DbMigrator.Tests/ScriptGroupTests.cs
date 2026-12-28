@@ -20,14 +20,6 @@ public class ScriptGroupTests
     }
 
     [Fact]
-    public void EveryGroup_HasAUniqueName()
-    {
-        string[] names = [.. SeedScriptGroups.Everything.Select(group => group.Name)];
-
-        Assert.Equal(names.Length, names.Distinct(StringComparer.Ordinal).Count());
-    }
-
-    [Fact]
     public void Everything_IsTheMigrateGroupsFollowedByTheSeedGroups()
     {
         Assert.Equal(["schema", "reference", "dev", "e2e"], SeedScriptGroups.Everything.Select(group => group.Name));

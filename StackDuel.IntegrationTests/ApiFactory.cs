@@ -1,11 +1,8 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace StackDuel.IntegrationTests;
@@ -67,7 +64,7 @@ public sealed class TestAuthenticationHandler(
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         string authorization = Request.Headers.Authorization.ToString();
-        string prefix = SchemeName + " ";
+        string prefix = $"{SchemeName} ";
 
         if (!authorization.StartsWith(prefix, StringComparison.Ordinal))
             return Task.FromResult(AuthenticateResult.NoResult());

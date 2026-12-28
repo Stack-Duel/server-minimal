@@ -13,8 +13,10 @@ internal static class BaselineCommand
 
         Command command = new(
             "baseline",
-            "Journal the pending scripts as already applied, without running them. "
-                + "Run this once against a database that predates DbUp."
+            """
+            Journal the pending scripts as already applied, without running them.
+            Run this once against a database that predates DbUp.
+            """
         );
         SharedOptions.AddTo(command);
         command.Options.Add(SharedOptions.Groups);
@@ -64,10 +66,13 @@ internal static class BaselineCommand
 
     private static bool Confirm(IReadOnlyList<ScriptGroup> groups)
     {
+        string names = Markup.Escape(string.Join(", ", groups.Select(group => group.Name)));
+
         AnsiConsole.MarkupLine(
-            "[yellow]Baselining marks every pending script in "
-                + $"{Markup.Escape(string.Join(", ", groups.Select(group => group.Name)))} as applied "
-                + "without executing it.[/] Only do this when the database already has that state."
+            $"""
+            [yellow]Baselining marks every pending script in {names} as applied without executing it.[/]
+            Only do this when the database already has that state.
+            """
         );
 
         return AnsiConsole.Confirm("Continue?", defaultValue: false);

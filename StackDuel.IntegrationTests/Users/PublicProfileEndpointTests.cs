@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using StackDuel.Server.Features.Users.Contracts;
 
 namespace StackDuel.IntegrationTests.Users;

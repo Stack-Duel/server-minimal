@@ -260,7 +260,7 @@
           "Problems"
         ],
         "summary": "Lists published problems.",
-        "description": "Pages newest first by default. `orderBy` accepts Newest, Oldest, TitleAscending, TitleDescending, DifficultyAscending, or DifficultyDescending. `tier` accepts Beginner, Easy, Intermediate, Advanced, or Expert, and repeats for several tiers. `tags` matches any of the given tags unless `matchAllTags` is true, and `excludeTags` removes problems carrying any of them. `timestamp` pins the page to problems published at or before it, so results do not shift while paging.",
+        "description": "Pages newest first by default.\n\n- `orderBy`: Newest, Oldest, TitleAscending, TitleDescending, DifficultyAscending, or DifficultyDescending.\n- `tier`: Beginner, Easy, Intermediate, Advanced, or Expert. Repeat it for several tiers.\n- `tags`: matches any of the given tags, or all of them when `matchAllTags` is true.\n- `excludeTags`: removes problems carrying any of these tags.\n- `timestamp`: only includes problems published at or before it, so results do not shift while paging.",
         "operationId": "GetProblems",
         "parameters": [
           {
@@ -316,8 +316,7 @@
             "name": "matchAllTags",
             "in": "query",
             "schema": {
-              "type": "boolean",
-              "default": false
+              "type": "boolean"
             }
           },
           {

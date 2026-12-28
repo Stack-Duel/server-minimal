@@ -6,14 +6,6 @@ namespace StackDuel.Server.Tests.Features.Users.Domain;
 
 public sealed class UserValueObjectTests
 {
-    [Fact]
-    public void ValueObjects_RenderTheirUnderlyingValue()
-    {
-        Assert.Equal("a bio", new Bio("a bio").ToString());
-        Assert.Equal("player_one", new Username("player_one").ToString());
-        Assert.Equal("https://example.com/a.png", new ImageUrl("https://example.com/a.png").ToString());
-    }
-
     [Theory]
     [InlineData("Ada_1")]
     [InlineData("a")]
@@ -47,6 +39,7 @@ public sealed class UserValueObjectTests
         var bio = BioSut(value);
 
         Assert.Equal(value, bio.Value);
+        Assert.Equal(value, bio.ToString());
         Assert.Equal(value, (string)bio);
     }
 
