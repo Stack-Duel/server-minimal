@@ -39,6 +39,8 @@ request:
       value: /api/v1
     - name: profileUsername
       value: dylanthony
+    - name: problemSlug
+      value: hello-world
     - name: problemSearch
       value: two sum
     - name: problemTag

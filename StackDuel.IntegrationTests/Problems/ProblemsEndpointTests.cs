@@ -17,11 +17,7 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
     {
         await ProblemDatabase.InsertAsync(
             postgres,
-            new SeedProblem("Two Sum Listing")
-            {
-                Difficulty = 150,
-                Tags = ["arrays", "hash-map"],
-            },
+            new SeedProblem("Two Sum Listing") { Difficulty = 150, Tags = ["arrays", "hash-map"] },
             Token
         );
         using var client = _factory.AnonymousClient();
@@ -73,11 +69,7 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
     [Fact]
     public async Task ExcludesProblemsWithNoPublishedVersion()
     {
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Unversioned Problem") { Versions = [] },
-            Token
-        );
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Unversioned Problem") { Versions = [] }, Token);
         using var client = _factory.AnonymousClient();
 
         var page = await GetPageAsync(client, "search=unversioned-problem");
@@ -124,11 +116,7 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
     [Fact]
     public async Task MatchesTheSearchTermAgainstTitlesCaseInsensitively()
     {
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Binary Search Tree Walk"),
-            Token
-        );
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Binary Search Tree Walk"), Token);
         using var client = _factory.AnonymousClient();
 
         var page = await GetPageAsync(client, "search=BINARY SEARCH TREE WALK");
@@ -187,20 +175,12 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
 
         await ProblemDatabase.InsertAsync(
             postgres,
-            new SeedProblem("Snapshot Before")
-            {
-                CreatedAt = cutoff.AddDays(-10),
-                PublishedAt = cutoff.AddDays(-1),
-            },
+            new SeedProblem("Snapshot Before") { CreatedAt = cutoff.AddDays(-10), PublishedAt = cutoff.AddDays(-1) },
             Token
         );
         await ProblemDatabase.InsertAsync(
             postgres,
-            new SeedProblem("Snapshot After")
-            {
-                CreatedAt = cutoff.AddDays(-10),
-                PublishedAt = cutoff.AddDays(1),
-            },
+            new SeedProblem("Snapshot After") { CreatedAt = cutoff.AddDays(-10), PublishedAt = cutoff.AddDays(1) },
             Token
         );
         using var client = _factory.AnonymousClient();
@@ -217,20 +197,12 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
 
         await ProblemDatabase.InsertAsync(
             postgres,
-            new SeedProblem("Authored First")
-            {
-                CreatedAt = baseline,
-                PublishedAt = baseline.AddDays(30),
-            },
+            new SeedProblem("Authored First") { CreatedAt = baseline, PublishedAt = baseline.AddDays(30) },
             Token
         );
         await ProblemDatabase.InsertAsync(
             postgres,
-            new SeedProblem("Authored Second")
-            {
-                CreatedAt = baseline.AddDays(10),
-                PublishedAt = baseline.AddDays(11),
-            },
+            new SeedProblem("Authored Second") { CreatedAt = baseline.AddDays(10), PublishedAt = baseline.AddDays(11) },
             Token
         );
         using var client = _factory.AnonymousClient();
@@ -248,11 +220,7 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
             new SeedProblem("Tagged Graphs") { Tags = ["graphs", "bfs"] },
             Token
         );
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Tagged Strings") { Tags = ["strings"] },
-            Token
-        );
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Tagged Strings") { Tags = ["strings"] }, Token);
         await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Tagged None"), Token);
         using var client = _factory.AnonymousClient();
 
@@ -294,11 +262,7 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
             new SeedProblem("All Tags Both") { Tags = ["graphs", "dynamic_programming"] },
             Token
         );
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("All Tags One") { Tags = ["graphs"] },
-            Token
-        );
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("All Tags One") { Tags = ["graphs"] }, Token);
         using var client = _factory.AnonymousClient();
 
         var anyOf = await GetPageAsync(client, "search=all-tags&tags=graphs&tags=dynamic_programming");
@@ -314,11 +278,7 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
     [Fact]
     public async Task RemovesProblemsCarryingAnExcludedTag()
     {
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Excluded Keeper") { Tags = ["arrays"] },
-            Token
-        );
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Excluded Keeper") { Tags = ["arrays"] }, Token);
         await ProblemDatabase.InsertAsync(
             postgres,
             new SeedProblem("Excluded Dropped") { Tags = ["arrays", "regex"] },
@@ -344,21 +304,9 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
     [Fact]
     public async Task FiltersByTheDifficultyRange()
     {
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Range Low") { Difficulty = 100 },
-            Token
-        );
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Range Middle") { Difficulty = 600 },
-            Token
-        );
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Range High") { Difficulty = 2500 },
-            Token
-        );
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Range Low") { Difficulty = 100 }, Token);
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Range Middle") { Difficulty = 600 }, Token);
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Range High") { Difficulty = 2500 }, Token);
         using var client = _factory.AnonymousClient();
 
         var page = await GetPageAsync(client, "search=range-&minDifficulty=500&maxDifficulty=1000");
@@ -369,21 +317,9 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
     [Fact]
     public async Task FiltersByDifficultyTier()
     {
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Tier Beginner") { Difficulty = 50 },
-            Token
-        );
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Tier Advanced") { Difficulty = 1500 },
-            Token
-        );
-        await ProblemDatabase.InsertAsync(
-            postgres,
-            new SeedProblem("Tier Expert") { Difficulty = 3000 },
-            Token
-        );
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Tier Beginner") { Difficulty = 50 }, Token);
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Tier Advanced") { Difficulty = 1500 }, Token);
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Tier Expert") { Difficulty = 3000 }, Token);
         using var client = _factory.AnonymousClient();
 
         var page = await GetPageAsync(client, "search=tier-&tier=beginner&tier=EXPERT&orderBy=DifficultyAscending");

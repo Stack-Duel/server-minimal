@@ -1,0 +1,17 @@
+info:
+  name: Get problem by slug
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: "{{baseUrl}}{{apiV1}}/problems/:slug"
+  auth:
+    type: none
+  params:
+    - name: slug
+      value: "{{problemSlug}}"
+      type: path
+  headers:
+    - name: Accept
+      value: application/json

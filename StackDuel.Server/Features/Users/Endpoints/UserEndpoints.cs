@@ -92,8 +92,8 @@ public static class UserEndpoints
                 title: "The access token has no sub claim."
             )
             : (
-            await mediator.Send(new UpsertMyProfileCommand(user.Sub, request), cancellationToken)
-        ).ToMinimalApiResult();
+                await mediator.Send(new UpsertMyProfileCommand(user.Sub, request), cancellationToken)
+            ).ToMinimalApiResult();
     }
 
     private static async Task<IResult> UpdateMyVisibility(
@@ -109,7 +109,7 @@ public static class UserEndpoints
                 title: "The access token has no sub claim."
             )
             : (
-            await mediator.Send(new UpdateMyVisibilityCommand(user.Sub, request), cancellationToken)
-        ).ToMinimalApiResult();
+                await mediator.Send(new UpdateMyVisibilityCommand(user.Sub, request), cancellationToken)
+            ).ToMinimalApiResult();
     }
 }

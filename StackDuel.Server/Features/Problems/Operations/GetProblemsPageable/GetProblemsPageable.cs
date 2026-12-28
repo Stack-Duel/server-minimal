@@ -63,9 +63,7 @@ internal sealed class GetProblemsPageableValidator : AbstractValidator<GetProble
             .WithMessage("MinDifficulty cannot be greater than MaxDifficulty.")
             .OverridePropertyName("MinDifficulty");
 
-        RuleFor(query => query.Filter.Search)
-            .MaximumLength(MaxSearchLength)
-            .OverridePropertyName("Search");
+        RuleFor(query => query.Filter.Search).MaximumLength(MaxSearchLength).OverridePropertyName("Search");
 
         RuleFor(query => query.Filter.TagNames)
             .Must(tags => tags.Count <= MaxTags)

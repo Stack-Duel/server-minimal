@@ -4,10 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Domain.Enums;
+using StackDuel.Server.Features.Problems.Operations.GetProblemBySlug;
 using StackDuel.Server.Features.Problems.Operations.GetProblemsPageable;
 using StackDuel.Server.Platform.Pagination;
-using ValidationError = Ardalis.Result.ValidationError;
 using ProblemsPage = Ardalis.Result.Result<StackDuel.Server.Platform.Pagination.PageResult<StackDuel.Server.Features.Problems.Contracts.ProblemListItem>>;
+using ValidationError = Ardalis.Result.ValidationError;
 
 namespace StackDuel.Server.Features.Problems.Endpoints;
 
@@ -32,6 +33,15 @@ public static class ProblemEndpoints
             )
             .Produces<PageResult<ProblemListItem>>(StatusCodes.Status200OK)
             .Produces<IEnumerable<ValidationError>>(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        problems
+            .MapGet("/{slug}", GetProblemBySlug)
+            .AllowAnonymous()
+            .WithName("GetProblemBySlug")
+            .WithSummary("Gets the current published version of a problem.")
+            .Produces<ProblemDetail>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         return endpoints;
@@ -66,6 +76,15 @@ public static class ProblemEndpoints
         );
 
         return (await mediator.Send(query, cancellationToken)).ToMinimalApiResult();
+    }
+
+    private static async Task<IResult> GetProblemBySlug(
+        string slug,
+        IMediator mediator,
+        CancellationToken cancellationToken
+    )
+    {
+        return (await mediator.Send(new GetProblemBySlugQuery(slug), cancellationToken)).ToMinimalApiResult();
     }
 
     private static ProblemSortOrder ParseSortOrder(string? orderBy, List<ValidationError> errors)
@@ -107,7 +126,8 @@ public static class ProblemEndpoints
         return parsed;
     }
 
-    private static string AllowedSortOrders => $"Allowed values: {string.Join(", ", Enum.GetNames<ProblemSortOrder>())}.";
+    private static string AllowedSortOrders =>
+        $"Allowed values: {string.Join(", ", Enum.GetNames<ProblemSortOrder>())}.";
 
     private static string AllowedTiers => $"Allowed values: {string.Join(", ", Enum.GetNames<DifficultyTier>())}.";
 }

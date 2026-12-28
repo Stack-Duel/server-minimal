@@ -3,8 +3,9 @@ using Spectre.Console;
 using StackDuel.DbMigrator.Commands;
 using StackDuel.DbMigrator.Infrastructure;
 
-RootCommand root = new("StackDuel database migration and seeding tool.")
-{
+RootCommand root =
+[
+    with("StackDuel database migration and seeding tool."),
     MigrateCommand.Create(),
     SeedCommand.Create(),
     StatusCommand.Create(),
@@ -12,7 +13,7 @@ RootCommand root = new("StackDuel database migration and seeding tool.")
     ResetCommand.Create(),
     GrantAdminCommand.Create(),
     NewScriptCommand.Create(),
-};
+];
 
 InvocationConfiguration configuration = new() { EnableDefaultExceptionHandler = false };
 

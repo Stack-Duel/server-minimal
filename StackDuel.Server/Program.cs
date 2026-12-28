@@ -58,12 +58,15 @@ builder.Services.AddScoped(provider => new UserContext(
     provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
 ));
 
-string[] allowedOrigins = [.. builder
-    .Configuration.GetSection("Cors:AllowedOrigins")
-    .GetChildren()
-    .Select(value => value.Value)
-    .Where(value => !string.IsNullOrWhiteSpace(value))
-    .Select(value => value!)];
+string[] allowedOrigins =
+[
+    .. builder
+        .Configuration.GetSection("Cors:AllowedOrigins")
+        .GetChildren()
+        .Select(value => value.Value)
+        .Where(value => !string.IsNullOrWhiteSpace(value))
+        .Select(value => value!),
+];
 
 builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy => policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod())

@@ -408,12 +408,69 @@
           }
         }
       }
+    },
+    "/api/v1/problems/{slug}": {
+      "get": {
+        "tags": [
+          "Problems"
+        ],
+        "summary": "Gets the current published version of a problem.",
+        "operationId": "GetProblemBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
       "DifficultyTier": {
-        "type": "integer"
+        "enum": [
+          "Beginner",
+          "Easy",
+          "Intermediate",
+          "Advanced",
+          "Expert"
+        ]
       },
       "MyUserProfile": {
         "required": [
@@ -501,6 +558,59 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "ProblemDetail": {
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "question",
+          "difficulty",
+          "difficultyTier",
+          "versionNumber",
+          "tags"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "difficulty": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "difficultyTier": {
+            "$ref": "#/components/schemas/DifficultyTier"
+          },
+          "versionNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
