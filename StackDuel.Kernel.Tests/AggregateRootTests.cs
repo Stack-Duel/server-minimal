@@ -1,5 +1,3 @@
-using StackDuel.Kernel.Domain;
-
 namespace StackDuel.Kernel.Tests;
 
 public class AggregateRootTests

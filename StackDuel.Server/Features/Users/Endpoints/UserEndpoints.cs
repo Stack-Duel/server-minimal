@@ -1,7 +1,5 @@
 using Ardalis.Result.AspNetCore;
 using Mediator;
-using Microsoft.AspNetCore.RateLimiting;
-using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Contracts;
 using StackDuel.Server.Features.Users.Operations.GetMyProfile;
 using StackDuel.Server.Features.Users.Operations.GetPublicUserProfile;

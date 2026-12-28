@@ -40,8 +40,10 @@ internal static class GrantAdminCommand
                 if (!groupId.HasValue)
                 {
                     AnsiConsole.MarkupLine(
-                        $"[red]The '{WellKnownAuthorization.AdminGroup}' group does not exist.[/] "
-                            + "Run migrate first so the reference data is in place."
+                        $"""
+                        [red]The '{WellKnownAuthorization.AdminGroup}' group does not exist.[/]
+                        Run migrate first so the reference data is in place.
+                        """
                     );
                     return UpgradeRunner.Failure;
                 }

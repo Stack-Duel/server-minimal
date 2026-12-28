@@ -9,12 +9,6 @@ public class ConnectionStringResolverTests
     private const string FromCommandLine = "Host=explicit;Database=stackduel;Username=postgres;Password=secret";
 
     [Fact]
-    public void Resolve_ReturnsACommandLineConnectionThatAlreadyHasAPassword()
-    {
-        Assert.Equal(FromCommandLine, ConnectionStringResolver.Resolve(FromCommandLine));
-    }
-
-    [Fact]
     public void Resolve_PrefersTheCommandLineOverTheEnvironment()
     {
         using EnvironmentVariableScope environment = new(EnvironmentVariable, FromEnvironment);

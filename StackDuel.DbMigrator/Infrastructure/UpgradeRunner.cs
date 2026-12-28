@@ -136,10 +136,13 @@ internal static class UpgradeRunner
     {
         foreach (var status in statuses.Where(status => status.OrphanedScripts.Count > 0))
         {
+            string orphans = Markup.Escape(string.Join(", ", status.OrphanedScripts));
+
             AnsiConsole.MarkupLine(
-                $"[yellow]The '{status.Group.Name}' journal records {status.OrphanedScripts.Count} script(s) "
-                    + "that no longer exist in this build:[/] "
-                    + Markup.Escape(string.Join(", ", status.OrphanedScripts))
+                $"""
+                [yellow]The '{status.Group.Name}' journal records {status.OrphanedScripts.Count} script(s) that no longer exist in this build:[/]
+                {orphans}
+                """
             );
         }
     }

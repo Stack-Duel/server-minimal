@@ -2,7 +2,6 @@ using System.CommandLine;
 using System.Text.RegularExpressions;
 using Spectre.Console;
 using StackDuel.DbMigrator.Infrastructure;
-using StackDuel.DbMigrator.Migrations;
 
 namespace StackDuel.DbMigrator.Commands;
 

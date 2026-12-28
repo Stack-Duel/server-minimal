@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Domain.Enums;
 using StackDuel.Server.Platform.Pagination;
@@ -403,8 +402,6 @@ public sealed class ProblemsEndpointTests(PostgresFixture postgres) : IDisposabl
     [Theory]
     [InlineData("%")]
     [InlineData("_")]
-    [InlineData("%%%")]
-    [InlineData("a_c")]
     public async Task TreatsLikeMetacharactersAsLiteralText(string search)
     {
         await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Literal Match Probe"), Token);

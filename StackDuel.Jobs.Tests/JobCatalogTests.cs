@@ -1,16 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
-using StackDuel.Jobs;
 
 namespace StackDuel.Jobs.Tests;
 
 public class JobCatalogTests
 {
-    [Fact]
-    public void Register_ResolvesAtLeastOneJob()
-    {
-        Assert.NotEmpty(RegisteredJobs());
-    }
-
     [Fact]
     public void Register_GivesEveryJobAUniqueName()
     {

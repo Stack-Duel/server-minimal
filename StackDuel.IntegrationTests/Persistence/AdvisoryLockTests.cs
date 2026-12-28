@@ -1,5 +1,4 @@
 using Dapper;
-using Microsoft.Extensions.DependencyInjection;
 using StackDuel.Kernel.Domain;
 using StackDuel.Server.Platform.Persistence;
 

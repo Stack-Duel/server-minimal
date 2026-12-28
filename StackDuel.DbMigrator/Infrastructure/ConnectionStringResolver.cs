@@ -19,8 +19,11 @@ internal static class ConnectionStringResolver
 
         return string.IsNullOrWhiteSpace(configured)
             ? throw new ConnectionConfigurationException(
-                "No connection string. Pass --connection, set ConnectionStrings__DefaultConnection, "
-                    + "or run: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<connection>\"."
+                """
+                No connection string.
+                Pass --connection, set ConnectionStrings__DefaultConnection, or run:
+                dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<connection>"
+                """
             )
             : WithCredentials(configured);
     }

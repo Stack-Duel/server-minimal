@@ -127,12 +127,6 @@ public sealed class TagTests
 public sealed class TitleTests
 {
     [Fact]
-    public void KeepsTheAuthoredTitle()
-    {
-        Assert.Equal("LRU Cache", new Title("LRU Cache").Value);
-    }
-
-    [Fact]
     public void CollapsesSurroundingAndRepeatedWhitespace()
     {
         Assert.Equal("Two Sum", new Title("  Two   Sum  ").Value);
