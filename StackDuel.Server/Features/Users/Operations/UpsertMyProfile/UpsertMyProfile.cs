@@ -116,7 +116,7 @@ internal sealed class UpsertMyProfileValidator : AbstractValidator<UpsertMyProfi
         || username.All(character => char.IsLetterOrDigit(character) || character is '_' or '-');
 
     private static bool BeAnAbsoluteHttpUrl(string? imageUrl) =>
-        string.IsNullOrEmpty(imageUrl)
+        string.IsNullOrWhiteSpace(imageUrl)
         || (
             Uri.TryCreate(imageUrl, UriKind.Absolute, out Uri? uri)
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)

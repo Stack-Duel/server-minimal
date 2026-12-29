@@ -1,0 +1,17 @@
+info:
+  name: Get public languages
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}{{apiV1}}/users/:username/languages"
+  auth:
+    type: none
+  params:
+    - name: username
+      value: "{{profileUsername}}"
+      type: path
+  headers:
+    - name: Accept
+      value: application/json
