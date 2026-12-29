@@ -18,6 +18,7 @@ using StackDuel.Server.Messaging;
 using StackDuel.Server.Platform.Http;
 using StackDuel.Server.Platform.Pagination;
 using StackDuel.Server.Platform.Persistence;
+using StackDuel.Server.Platform.Telemetry;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
@@ -32,6 +33,7 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
 
 builder.Services.AddAuth0();
 builder.Services.AddPersistence();
+builder.Services.AddTelemetry(builder.Configuration);
 builder.Services.AddMediator(options =>
 {
     options.Namespace = "StackDuel.Server.Generated";
