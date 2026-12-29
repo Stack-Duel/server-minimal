@@ -32,7 +32,7 @@ public sealed partial record Slug
         {
             if (char.IsAsciiLetterOrDigit(character))
                 builder.Append(char.ToLowerInvariant(character));
-            else if (builder.Length > 0 && builder[^1] != Separator)
+            else if (!Apostrophes.Contains(character) && builder.Length > 0 && builder[^1] != Separator)
                 builder.Append(Separator);
         }
 
@@ -54,6 +54,8 @@ public sealed partial record Slug
     public string Value { get; }
 
     private const char Separator = '-';
+
+    private const string Apostrophes = "'\u2018\u2019";
 
     [GeneratedRegex(@"^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex SlugPattern();

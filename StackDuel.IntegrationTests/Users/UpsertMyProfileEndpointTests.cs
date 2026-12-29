@@ -1,6 +1,11 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
+using StackDuel.Kernel.Domain;
+using StackDuel.Kernel.Messaging;
 using StackDuel.Server.Features.Users.Contracts;
+using StackDuel.Server.Features.Users.Domain.Events;
 
 namespace StackDuel.IntegrationTests.Users;
 
@@ -58,6 +63,47 @@ public sealed class UpsertMyProfileEndpointTests(PostgresFixture postgres) : IDi
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("new bio", stored!.Bio);
+    }
+
+    [Theory]
+    [InlineData("upsert_omitted", "{}")]
+    [InlineData("upsert_nulls", """{ "bio": null, "imageUrl": null }""")]
+    public async Task KeepsTheBioAndImage_WhenTheyAreMissing(string username, string details)
+    {
+        var stored = await SaveOverExistingProfile(username, details);
+
+        Assert.Equal("old bio", stored.Bio);
+        Assert.Equal("https://example.com/old.png", stored.ImageUrl);
+    }
+
+    [Fact]
+    public async Task ClearsTheBioAndImage_WhenTheyAreEmpty()
+    {
+        var stored = await SaveOverExistingProfile("upsert_clear", """{ "bio": "", "imageUrl": "" }""");
+
+        Assert.Null(stored.Bio);
+        Assert.Null(stored.ImageUrl);
+    }
+
+    [Fact]
+    public async Task AnnouncesANewUserOnce()
+    {
+        const string Sub = "auth0|upsert-event";
+        RecordingDispatcher dispatcher = new();
+        await using var factory = _factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<IDomainEventDispatcher>(dispatcher))
+        );
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            TestAuthenticationHandler.SchemeName,
+            Sub
+        );
+
+        await client.PutAsJsonAsync("/api/v1/me", new { username = "upsert_event" }, Token);
+        await client.PutAsJsonAsync("/api/v1/me", new { username = "upsert_event", bio = "later" }, Token);
+        var stored = await UserDatabase.FindAsync(postgres, Sub, Token);
+
+        Assert.Equal([new UserCreatedDomainEvent(stored!.Id)], dispatcher.Events);
     }
 
     [Fact]
@@ -145,5 +191,34 @@ public sealed class UpsertMyProfileEndpointTests(PostgresFixture postgres) : IDi
         );
     }
 
+    private async Task<StoredUser> SaveOverExistingProfile(string username, string details)
+    {
+        string sub = $"auth0|{username}";
+        await UserDatabase.InsertAsync(
+            postgres,
+            new SeedUser(sub, username) { Bio = "old bio", ImageUrl = "https://example.com/old.png" },
+            Token
+        );
+        using var client = _factory.ClientFor(sub);
+        var body = JsonSerializer.Deserialize<Dictionary<string, string?>>(details)!;
+        body["username"] = username;
+
+        var response = await client.PutAsJsonAsync("/api/v1/me", body, Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await UserDatabase.FindAsync(postgres, sub, Token))!;
+    }
+
     public void Dispose() => _factory.Dispose();
+
+    private sealed class RecordingDispatcher : IDomainEventDispatcher
+    {
+        public List<IDomainEvent> Events { get; } = [];
+
+        public ValueTask DispatchAsync(IEnumerable<IDomainEvent> domainEvents, CancellationToken cancellationToken)
+        {
+            Events.AddRange(domainEvents);
+            return ValueTask.CompletedTask;
+        }
+    }
 }
