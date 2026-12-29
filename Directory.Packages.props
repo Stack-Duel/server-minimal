@@ -28,6 +28,8 @@
       Version="1.24.2-preview.1"
     />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
+    <PackageVersion Include="Azure.Monitor.OpenTelemetry.Exporter" Version="1.10.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="dbup-postgresql" Version="7.0.1" />
     <PackageVersion
       Include="Microsoft.Extensions.Configuration.EnvironmentVariables"

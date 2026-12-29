@@ -13,7 +13,9 @@ public static class PersistenceExtensions
     public static IServiceCollection AddPersistence(this IServiceCollection services)
     {
         services.AddSingleton(static provider =>
-            new NpgsqlDataSourceBuilder(RequireConnectionString(provider.GetRequiredService<IConfiguration>())).Build()
+            new NpgsqlDataSourceBuilder(RequireConnectionString(provider.GetRequiredService<IConfiguration>()))
+                .ConfigureTracing(static tracing => tracing.EnableFirstResponseEvent(false))
+                .Build()
         );
         services.AddSingleton<IDbConnectionFactory, NpgsqlConnectionFactory>();
 
