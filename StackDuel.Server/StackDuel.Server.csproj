@@ -30,6 +30,8 @@
   <ItemGroup>
     <PackageReference Include="Ardalis.Result" />
     <PackageReference Include="Ardalis.Result.AspNetCore" />
+    <PackageReference Include="Azure.Monitor.OpenTelemetry.Exporter" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Dapper.AOT" />
@@ -50,6 +52,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Features\Problems\Contracts\" />
+    <Folder Include="Features\Problems\Domain\Entities\" />
+    <Folder Include="Features\Problems\Domain\Enums\" />
+    <Folder Include="Features\Problems\Domain\Exceptions\" />
+    <Folder Include="Features\Problems\Endpoints\" />
+    <Folder Include="Features\Problems\Persistence\" />
+    <Folder Include="Features\Problems\Operations\" />
     <Folder Include="Features\Users\Operations\" />
     <Folder Include="Features\Users\Domain\Exceptions\" />
     <Folder Include="Features\Users\Endpoints\" />

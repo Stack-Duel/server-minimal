@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Ardalis.Result;
 using FluentValidation;
 using Npgsql;
@@ -24,7 +22,6 @@ internal sealed class UpsertMyProfileHandler(
     IAdvisoryLockService advisoryLocks
 ) : Mediator.ICommandHandler<UpsertMyProfileCommand, Result<MyUserProfile>>
 {
-    private const string UpsertLockNamespace = "user-profile-upsert";
     private const string UsernameUniqueIndex = "ux_users_username_lower";
 
     public async ValueTask<Result<MyUserProfile>> Handle(
@@ -37,7 +34,11 @@ internal sealed class UpsertMyProfileHandler(
 
         await using ITransactionScope transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        await advisoryLocks.AcquireLockAsync(UpsertLockNamespace, LockKeyFor(command.Sub), cancellationToken);
+        await advisoryLocks.AcquireLockAsync(
+            ProfileWriteLock.Namespace,
+            ProfileWriteLock.KeyFor(command.Sub),
+            cancellationToken
+        );
 
         User? user = await users.FindBySubAsync(command.Sub, cancellationToken);
 
@@ -84,8 +85,6 @@ internal sealed class UpsertMyProfileHandler(
             )
         );
     }
-
-    private static Guid LockKeyFor(string sub) => new(SHA256.HashData(Encoding.UTF8.GetBytes(sub)).AsSpan(0, 16));
 }
 
 internal sealed class UpsertMyProfileValidator : AbstractValidator<UpsertMyProfileCommand>

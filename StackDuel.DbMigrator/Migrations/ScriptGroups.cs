@@ -9,14 +9,14 @@ public static class ScriptGroups
     public static readonly ScriptGroup Schema = ScriptGroup.InAssembly(
         "schema",
         "Table, index, and constraint definitions.",
-        ResourceRoot + "Schema.",
+        $"{ResourceRoot}Schema.",
         ThisAssembly
     );
 
     public static readonly ScriptGroup Reference = ScriptGroup.InAssembly(
         "reference",
         "Lookup data the application cannot start without: permissions, roles, feature flags, languages, game modes.",
-        ResourceRoot + "Reference.",
+        $"{ResourceRoot}Reference.",
         ThisAssembly
     );
 

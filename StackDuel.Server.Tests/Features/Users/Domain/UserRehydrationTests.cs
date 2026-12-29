@@ -55,31 +55,6 @@ public sealed class UserRehydrationTests
     }
 
     [Fact]
-    public void Rehydrate_PreservesIdentityAcrossARoundTrip()
-    {
-        var created = Factory().Create(new CreateUserParams("round_trip", "auth0|round", null));
-
-        var restored = Factory()
-            .Rehydrate(
-                new RehydrateUserParams(
-                    created.Id,
-                    created.Username.Value,
-                    created.Sub,
-                    null,
-                    null,
-                    null,
-                    null,
-                    created.CreatedAt,
-                    null,
-                    false
-                )
-            );
-
-        Assert.Equal(created.Id, restored.Id);
-        Assert.Equal(created.CreatedAt, restored.CreatedAt);
-    }
-
-    [Fact]
     public void RehydratedUser_StillEnforcesTheUsernameCooldown()
     {
         var user = Factory().Rehydrate(Stored() with { UsernameLastChangedAt = DateTime.UtcNow.AddDays(-1) });

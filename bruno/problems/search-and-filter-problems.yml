@@ -1,0 +1,38 @@
+info:
+  name: Search and filter problems
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}{{apiV1}}/problems?search={{problemSearch}}&tags={{problemTag}}&excludeTags=regex&minDifficulty=201&maxDifficulty=1000&orderBy=DifficultyAscending&page=1&size=20"
+  auth:
+    type: none
+  params:
+    - name: search
+      value: "{{problemSearch}}"
+      type: query
+    - name: tags
+      value: "{{problemTag}}"
+      type: query
+    - name: excludeTags
+      value: regex
+      type: query
+    - name: minDifficulty
+      value: "201"
+      type: query
+    - name: maxDifficulty
+      value: "1000"
+      type: query
+    - name: orderBy
+      value: DifficultyAscending
+      type: query
+    - name: page
+      value: "1"
+      type: query
+    - name: size
+      value: "20"
+      type: query
+  headers:
+    - name: Accept
+      value: application/json

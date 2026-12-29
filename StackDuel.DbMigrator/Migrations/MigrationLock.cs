@@ -42,8 +42,10 @@ public sealed class MigrationLock : IDisposable
             connection.Dispose();
 
             throw new MigrationLockUnavailableException(
-                $"Another migration run has held the database lock for longer than {timeout.TotalSeconds:0} "
-                    + "seconds. Wait for it to finish, then re-run."
+                $"""
+                Another migration run has held the database lock for longer than {timeout.TotalSeconds:0} seconds.
+                Wait for it to finish, then re-run.
+                """
             );
         }
         catch

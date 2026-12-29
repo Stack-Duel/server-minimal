@@ -1,5 +1,6 @@
 using Npgsql;
 using StackDuel.Kernel.Domain;
+using StackDuel.Server.Features.Problems.Persistence;
 using StackDuel.Server.Features.Users.Domain.Factories;
 using StackDuel.Server.Features.Users.Persistence;
 
@@ -12,7 +13,9 @@ public static class PersistenceExtensions
     public static IServiceCollection AddPersistence(this IServiceCollection services)
     {
         services.AddSingleton(static provider =>
-            new NpgsqlDataSourceBuilder(RequireConnectionString(provider.GetRequiredService<IConfiguration>())).Build()
+            new NpgsqlDataSourceBuilder(RequireConnectionString(provider.GetRequiredService<IConfiguration>()))
+                .ConfigureTracing(static tracing => tracing.EnableFirstResponseEvent(false))
+                .Build()
         );
         services.AddSingleton<IDbConnectionFactory, NpgsqlConnectionFactory>();
 
@@ -23,6 +26,8 @@ public static class PersistenceExtensions
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<DbSession>());
 
         services.AddScoped<IAdvisoryLockService, AdvisoryLockService>();
+
+        services.AddScoped<ProblemReadRepository>();
 
         services.AddScoped<UserReadRepository>();
         services.AddScoped<UserWriteRepository>();

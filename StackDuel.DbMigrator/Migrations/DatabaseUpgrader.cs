@@ -38,9 +38,13 @@ public sealed partial class DatabaseUpgrader(string connectionString, IUpgradeLo
         }
 
         throw new InvalidOperationException(
-            $"Cannot create '{databaseName}': none of {string.Join(", ", maintenanceDatabases)} "
-                + "was reachable to connect to. Create the database by hand, or pass a connection "
-                + "string for a database that already exists."
+            $"""
+            Cannot create '{databaseName}': none of {string.Join(
+                ", ",
+                maintenanceDatabases
+            )} was reachable to connect to.
+            Create the database by hand, or pass a connection string for a database that already exists.
+            """
         );
     }
 
@@ -65,9 +69,12 @@ public sealed partial class DatabaseUpgrader(string connectionString, IUpgradeLo
     {
         if (!CreatableDatabaseName().IsMatch(databaseName))
             throw new InvalidOperationException(
-                $"Refusing to create '{databaseName}'. A name this tool will create must start with "
-                    + "a letter or underscore, continue with letters, digits, or underscores, and fit "
-                    + "in 63 characters. Create it by hand if you need something else."
+                $"""
+                Refusing to create '{databaseName}'.
+                Names must start with a letter or underscore.
+                After that, only letters, digits, and underscores are allowed, up to 63 characters in total.
+                Create the database by hand if you need something else.
+                """
             );
 
         using NpgsqlConnection connection = new(maintenanceConnectionString);

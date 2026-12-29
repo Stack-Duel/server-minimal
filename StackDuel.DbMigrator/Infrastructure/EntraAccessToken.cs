@@ -18,10 +18,11 @@ internal static class EntraAccessToken
         catch (CredentialUnavailableException exception)
         {
             throw new ConnectionConfigurationException(
-                "The connection string carries no password, so the database is expected to accept a "
-                    + "Microsoft Entra access token, but no managed identity or developer credential was "
-                    + "available to request one. Supply a password in the connection string to use "
-                    + "password authentication instead.",
+                """
+                The connection string carries no password, so a Microsoft Entra access token is needed.
+                No managed identity or developer credential was available to request one.
+                Supply a password in the connection string to use password authentication instead.
+                """,
                 exception
             );
         }

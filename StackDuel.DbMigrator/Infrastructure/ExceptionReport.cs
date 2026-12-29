@@ -28,7 +28,7 @@ internal static class ExceptionReport
             string prefix = ReferenceEquals(current, exception) ? string.Empty : "caused by ";
 
             lines.Add(
-                $"[bold red]{Markup.Escape(prefix + current.GetType().Name)}[/] " + Markup.Escape(current.Message)
+                $"[bold red]{Markup.Escape($"{prefix}{current.GetType().Name}")}[/] {Markup.Escape(current.Message)}"
             );
         }
 

@@ -11,18 +11,41 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
         CancellationToken cancellationToken
     )
     {
+        // Minimal APIs throw BadHttpRequestException for unreadable bodies (malformed JSON, wrong types)
+        // when RouteHandlerOptions.ThrowOnBadRequest is on, which is the default in Development.
+        // These are client errors, so answer with their own status code rather than a 500.
+        ProblemDetails problem = exception is BadHttpRequestException badRequest
+            ? ClientError(httpContext, badRequest)
+            : ServerError(httpContext, exception);
+
+        httpContext.Response.StatusCode = problem.Status!.Value;
+
+        await Results.Problem(problem).ExecuteAsync(httpContext);
+        return true;
+    }
+
+    private ProblemDetails ClientError(HttpContext httpContext, BadHttpRequestException exception)
+    {
+        LogBadRequest(logger, exception.StatusCode, httpContext.Request.Path.Value ?? string.Empty, exception.Message);
+
+        return new ProblemDetails
+        {
+            Status = exception.StatusCode,
+            Title = "The request could not be read.",
+            Type = $"https://httpstatuses.com/{exception.StatusCode}",
+        };
+    }
+
+    private ProblemDetails ServerError(HttpContext httpContext, Exception exception)
+    {
         LogUnhandledException(logger, exception, httpContext.Request.Path);
 
-        httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        ProblemDetails problem = new()
+        return new ProblemDetails
         {
             Status = StatusCodes.Status500InternalServerError,
             Title = "An unexpected error occurred.",
             Type = "https://httpstatuses.com/500",
         };
-
-        await Results.Problem(problem).ExecuteAsync(httpContext);
-        return true;
     }
 
     [Microsoft.Extensions.Logging.LoggerMessage(Level = LogLevel.Error, Message = "Unhandled API exception for {Path}")]
@@ -30,5 +53,16 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
         ILogger<ApiExceptionHandler> logger,
         Exception exception,
         string path
+    );
+
+    [Microsoft.Extensions.Logging.LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Rejected unreadable request ({StatusCode}) for {Path}: {Reason}"
+    )]
+    private static partial void LogBadRequest(
+        ILogger<ApiExceptionHandler> logger,
+        int statusCode,
+        string path,
+        string reason
     );
 }

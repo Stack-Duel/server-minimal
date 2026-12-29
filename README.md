@@ -52,6 +52,10 @@ development allows `http://localhost:3000`, and other environments have no CORS 
 Unexpected exceptions return generic Problem Details responses while the server logs the exception.
 The security header middleware uses the package's default policy.
 
+Set `APPLICATIONINSIGHTS_CONNECTION_STRING` to send requests, database calls, logs and exceptions to
+Application Insights. Nothing is sent when it is empty. At most five requests per second are recorded,
+and query strings are removed.
+
 ## API contract
 
 The server generates its OpenAPI contract at `contracts/openapi/stackduel-api.json` during build.

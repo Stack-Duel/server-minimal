@@ -7,9 +7,10 @@ internal static class SharedOptions
     public static Option<string?> Connection { get; } =
         new("--connection", "-c")
         {
-            Description =
-                "Postgres connection string. Falls back to ConnectionStrings__DefaultConnection, "
-                + "then user secrets, then appsettings.json.",
+            Description = """
+                Postgres connection string.
+                Falls back to ConnectionStrings__DefaultConnection, then user secrets, then appsettings.json.
+                """,
         };
 
     public static Option<bool> Verbose { get; } =
