@@ -58,10 +58,10 @@ public sealed class UpdateMyVisibilityEndpointTests(PostgresFixture postgres) : 
     }
 
     [Fact]
-    public async Task FlagsThePublicProfileAsPrivate_ButKeepsItVisible()
+    public async Task FlagsThePublicProfileAsPrivate_AndWithholdsTheBio()
     {
         const string Sub = "auth0|visibility-flags";
-        await UserDatabase.InsertAsync(postgres, new SeedUser(Sub, "vis_flags") { Bio = "still here" }, Token);
+        await UserDatabase.InsertAsync(postgres, new SeedUser(Sub, "vis_flags") { Bio = "hide me" }, Token);
         using var client = _factory.ClientFor(Sub);
         using var anonymous = _factory.AnonymousClient();
 
@@ -70,7 +70,7 @@ public sealed class UpdateMyVisibilityEndpointTests(PostgresFixture postgres) : 
         var profile = await response.Content.ReadFromJsonAsync<PublicUserProfile>(Token);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("still here", profile!.Bio);
+        Assert.Null(profile!.Bio);
         Assert.True(profile.IsPrivate);
     }
 

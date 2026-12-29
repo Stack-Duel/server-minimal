@@ -6,12 +6,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi;
 using StackDuel.Kernel.Messaging;
 using StackDuel.Server.Behaviors;
+using StackDuel.Server.Features.Languages.Contracts;
+using StackDuel.Server.Features.Languages.Endpoints;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Endpoints;
 using StackDuel.Server.Features.Problems.Operations.GetProblemsPageable;
 using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Contracts;
 using StackDuel.Server.Features.Users.Endpoints;
+using StackDuel.Server.Features.Users.Operations.UpdateMyLanguages;
 using StackDuel.Server.Features.Users.Operations.UpdateMyVisibility;
 using StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
 using StackDuel.Server.Messaging;
@@ -29,6 +32,7 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
     resolvers.Insert(0, PlatformJsonContext.Default);
     resolvers.Insert(0, UserJsonContext.Default);
     resolvers.Insert(0, ProblemJsonContext.Default);
+    resolvers.Insert(0, LanguageJsonContext.Default);
 });
 
 builder.Services.AddAuth0();
@@ -48,6 +52,11 @@ builder.Services.AddScoped<IValidator<UpdateMyVisibilityCommand>, UpdateMyVisibi
 builder.Services.AddScoped<
     IPipelineBehavior<UpdateMyVisibilityCommand, Result<MyUserProfile>>,
     ValidationBehavior<UpdateMyVisibilityCommand, MyUserProfile>
+>();
+builder.Services.AddScoped<IValidator<UpdateMyLanguagesCommand>, UpdateMyLanguagesValidator>();
+builder.Services.AddScoped<
+    IPipelineBehavior<UpdateMyLanguagesCommand, Result<IReadOnlyList<Language>>>,
+    ValidationBehavior<UpdateMyLanguagesCommand, IReadOnlyList<Language>>
 >();
 builder.Services.AddScoped<IValidator<GetProblemsPageableQuery>, GetProblemsPageableValidator>();
 builder.Services.AddScoped<
@@ -159,6 +168,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapApiGroup().MapUserEndpoints().MapProblemEndpoints();
+app.MapApiGroup().MapUserEndpoints().MapProblemEndpoints().MapLanguageEndpoints();
 
 await app.RunAsync();

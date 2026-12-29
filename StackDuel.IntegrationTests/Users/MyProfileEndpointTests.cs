@@ -36,6 +36,23 @@ public sealed class MyProfileEndpointTests(PostgresFixture postgres) : IDisposab
     }
 
     [Fact]
+    public async Task SaysWhenTheUsernameCanChangeAgain()
+    {
+        const string Sub = "auth0|me-cooldown";
+        DateTime changedAt = new(2026, 12, 1, 8, 30, 0, DateTimeKind.Utc);
+        await UserDatabase.InsertAsync(
+            postgres,
+            new SeedUser(Sub, "me_cooldown") { UsernameLastChangedAt = changedAt },
+            Token
+        );
+        using var client = _factory.ClientFor(Sub);
+
+        var profile = await client.GetFromJsonAsync<MyUserProfile>("/api/v1/me", Token);
+
+        Assert.Equal(changedAt.AddDays(30), profile!.UsernameChangeableAt!.Value.ToUniversalTime());
+    }
+
+    [Fact]
     public async Task ReturnsNotFound_WhenTheCallerHasNoProfileYet()
     {
         using var client = _factory.ClientFor("auth0|me-missing");

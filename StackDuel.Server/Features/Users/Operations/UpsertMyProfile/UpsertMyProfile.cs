@@ -75,15 +75,7 @@ internal sealed class UpsertMyProfileHandler(
 
         await transaction.CommitAsync(cancellationToken);
 
-        return Result<MyUserProfile>.Success(
-            new MyUserProfile(
-                user.Username.Value,
-                user.Bio?.Value,
-                user.ImageUrl?.Value,
-                user.IsPrivate,
-                user.CreatedAt
-            )
-        );
+        return Result<MyUserProfile>.Success(MyUserProfile.From(user));
     }
 }
 
