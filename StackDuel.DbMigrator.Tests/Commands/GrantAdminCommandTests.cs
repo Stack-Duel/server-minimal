@@ -6,17 +6,12 @@ namespace StackDuel.DbMigrator.Tests.Commands;
 [Collection(ConsoleTestCollection.Name)]
 public sealed class GrantAdminCommandTests(MigratorFixture postgres) : IDisposable
 {
-    private const string HasAuditLogPermission = """
-        select exists (
-            select 1
-            from users
-            join user_groups on user_groups.user_id = users.id
-            join group_roles on group_roles.group_id = user_groups.group_id
-            join role_permissions on role_permissions.role_id = group_roles.role_id
-            join permissions on permissions.id = role_permissions.permission_id
-            where users.username = 'dylan'
-              and permissions.code = 'audit-log:read:admin'
-        )
+    private const string UserGroups = """
+        select string_agg(groups.name, ',')
+        from users
+        join user_groups on user_groups.user_id = users.id
+        join groups on groups.id = user_groups.group_id
+        where users.username = 'dylan'
         """;
 
     private const string AuditEntries = """
@@ -28,14 +23,14 @@ public sealed class GrantAdminCommandTests(MigratorFixture postgres) : IDisposab
     private readonly ConsoleScope _console = new();
 
     [Fact]
-    public async Task GrantAdmin_GivesTheUserAdminPermissionsAndRecordsIt()
+    public async Task GrantAdmin_AddsTheUserToTheAdminGroupAndRecordsIt()
     {
         string database = await MigratedDatabaseAsync();
 
         int exitCode = await RunAsync(database, "dylan");
 
         Assert.Equal(UpgradeRunner.Success, exitCode);
-        Assert.Equal(true, await MigratorFixture.ScalarAsync(database, HasAuditLogPermission));
+        Assert.Equal("admin", await MigratorFixture.ScalarAsync(database, UserGroups));
         Assert.Equal(
             "cli:data user.groups.admin-granted dylan",
             await MigratorFixture.ScalarAsync(database, AuditEntries)

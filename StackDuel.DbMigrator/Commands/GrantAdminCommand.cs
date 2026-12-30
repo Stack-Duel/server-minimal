@@ -121,8 +121,9 @@ internal static class GrantAdminCommand
         await using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO audit_log_entries (id, actor_user_id, actor_username, action, target_type, target_id, created_at)
-            VALUES (gen_random_uuid(), NULL, @actor, @action, 'user', @targetId, now())
+            VALUES (@id, NULL, @actor, @action, 'user', @targetId, now())
             """;
+        command.Parameters.AddWithValue("id", Guid.CreateVersion7());
         command.Parameters.AddWithValue("actor", ActorUsername);
         command.Parameters.AddWithValue("action", Action);
         command.Parameters.AddWithValue("targetId", userId.ToString());

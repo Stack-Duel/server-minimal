@@ -101,7 +101,8 @@ each other serialize instead of interleaving scripts.
 ## Groups, roles and permissions
 
 A user belongs to groups, a group has roles, and a role has permissions. `Authorization.sql` in the
-`reference` group seeds the `default-user` and `admin` groups, a role for each, and every permission.
+`reference` group seeds the `default-user` and `admin` groups, a role for each, and the
+`submission:create` permission for `default-user`. The `admin` role has no permissions yet.
 It runs on every `migrate` and only adds or updates. Removing a permission needs its own migration.
 
 `grant-admin` adds a user to the `admin` group and records it in `audit_log_entries`. Running it again

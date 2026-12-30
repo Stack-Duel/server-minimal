@@ -20,10 +20,8 @@ public sealed class MigrateCommandTests(MigratorFixture postgres) : IDisposable
         Assert.Equal(5L, await MigratorFixture.ScalarAsync(database, "select count(*) from problem_statuses"));
     }
 
-    [Theory]
-    [InlineData("default-user", 6L)]
-    [InlineData("admin", 16L)]
-    public async Task Migrate_GivesEachGroupItsPermissionsOnce(string group, long permissions)
+    [Fact]
+    public async Task Migrate_LetsOnlyTheDefaultGroupSubmitCode()
     {
         string database = await postgres.CreateDatabaseAsync();
         await RunAsync(database);
@@ -32,15 +30,34 @@ public sealed class MigrateCommandTests(MigratorFixture postgres) : IDisposable
 
         Assert.Equal(UpgradeRunner.Success, exitCode);
         Assert.Equal(
-            permissions,
+            "default-user submission:create",
             await MigratorFixture.ScalarAsync(
                 database,
-                $"""
-                select count(*)
+                """
+                select string_agg(concat_ws(' ', groups.name, permissions.code), ',')
                 from groups
                 join group_roles on group_roles.group_id = groups.id
                 join role_permissions on role_permissions.role_id = group_roles.role_id
-                where groups.name = '{group}'
+                join permissions on permissions.id = role_permissions.permission_id
+                """
+            )
+        );
+    }
+
+    [Fact]
+    public async Task Migrate_SeedsAuthorizationWithVersion7Ids()
+    {
+        string database = await postgres.CreateDatabaseAsync();
+
+        await RunAsync(database);
+
+        Assert.Equal(
+            true,
+            await MigratorFixture.ScalarAsync(
+                database,
+                """
+                select bool_and(uuid_extract_version(id) = 7)
+                from (select id from groups union all select id from roles union all select id from permissions) seeded
                 """
             )
         );
