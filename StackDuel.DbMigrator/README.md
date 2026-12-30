@@ -98,12 +98,12 @@ views, functions, and anything else safe to reapply. Everything else runs once a
 `MigrationLock` takes a Postgres advisory lock for the duration of a run, so two deploys racing
 each other serialize instead of interleaving scripts.
 
-## Current state
+## Groups, roles and permissions
 
-Every script group is empty. `migrate`, `seed`, and `status` all succeed against a fresh database
-and create nothing: each reports "Already up to date" and exits 0. Nothing here needs changing
-before the first real script lands.
+A user belongs to groups, a group has roles, and a role has permissions. `Authorization.sql` in the
+`reference` group seeds the `default-user` and `admin` groups, a role for each, and every permission.
+It runs on every `migrate` and only adds or updates. Removing a permission needs its own migration.
 
-`grant-admin` does not work. It reads `users`, `groups`, `user_groups`, and `audit_log_entries`,
-none of which any script creates. Porting the authorization schema from the full server repo is
-what makes that command usable.
+`grant-admin` adds a user to the `admin` group and records it in `audit_log_entries`. Running it again
+for the same user changes nothing. Audit entries keep the username and have no foreign key to `users`,
+so they outlive the account.

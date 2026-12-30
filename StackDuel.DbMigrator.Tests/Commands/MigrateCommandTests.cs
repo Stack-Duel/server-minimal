@@ -20,6 +20,32 @@ public sealed class MigrateCommandTests(MigratorFixture postgres) : IDisposable
         Assert.Equal(5L, await MigratorFixture.ScalarAsync(database, "select count(*) from problem_statuses"));
     }
 
+    [Theory]
+    [InlineData("default-user", 6L)]
+    [InlineData("admin", 16L)]
+    public async Task Migrate_GivesEachGroupItsPermissionsOnce(string group, long permissions)
+    {
+        string database = await postgres.CreateDatabaseAsync();
+        await RunAsync(database);
+
+        int exitCode = await RunAsync(database);
+
+        Assert.Equal(UpgradeRunner.Success, exitCode);
+        Assert.Equal(
+            permissions,
+            await MigratorFixture.ScalarAsync(
+                database,
+                $"""
+                select count(*)
+                from groups
+                join group_roles on group_roles.group_id = groups.id
+                join role_permissions on role_permissions.role_id = group_roles.role_id
+                where groups.name = '{group}'
+                """
+            )
+        );
+    }
+
     [Fact]
     public async Task Migrate_LimitsTheRunToTheRequestedGroups()
     {
