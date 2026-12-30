@@ -34,14 +34,8 @@ public sealed class User(Username username, string sub, string? tenant = null) :
 
     public void ChangeUsername(Username username)
     {
-        if (
-            UsernameLastChangedAt.HasValue
-            && DateTime.UtcNow - UsernameLastChangedAt.Value < TimeSpan.FromDays(MaxDaysUntilUsernameChange)
-        )
-            throw new UsernameCooldownException(
-                UsernameLastChangedAt.Value,
-                UsernameLastChangedAt.Value.AddDays(MaxDaysUntilUsernameChange)
-            );
+        if (UsernameChangeableAt > DateTime.UtcNow)
+            throw new UsernameCooldownException(UsernameLastChangedAt!.Value, UsernameChangeableAt.Value);
 
         Username = username;
         UsernameLastChangedAt = DateTime.UtcNow;
@@ -76,6 +70,8 @@ public sealed class User(Username username, string sub, string? tenant = null) :
         username ?? throw new InvalidUsernameException("Username is required.");
 
     public DateTime? UsernameLastChangedAt { get; private set; }
+
+    public DateTime? UsernameChangeableAt => UsernameLastChangedAt?.AddDays(MaxDaysUntilUsernameChange);
 
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
 

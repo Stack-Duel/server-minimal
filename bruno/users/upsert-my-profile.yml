@@ -15,6 +15,6 @@ http:
     data: |-
       {
         "username": "example-player",
-        "bio": null,
-        "imageUrl": null
+        "bio": "Likes graphs",
+        "imageUrl": "https://example.com/avatar.png"
       }

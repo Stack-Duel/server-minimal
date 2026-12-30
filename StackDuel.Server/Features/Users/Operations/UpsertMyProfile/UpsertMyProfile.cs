@@ -19,7 +19,8 @@ internal sealed class UpsertMyProfileHandler(
     UserWriteRepository users,
     UserFactory factory,
     IUnitOfWork unitOfWork,
-    IAdvisoryLockService advisoryLocks
+    IAdvisoryLockService advisoryLocks,
+    IDomainEventDispatcher domainEvents
 ) : Mediator.ICommandHandler<UpsertMyProfileCommand, Result<MyUserProfile>>
 {
     private const string UsernameUniqueIndex = "ux_users_username_lower";
@@ -46,10 +47,8 @@ internal sealed class UpsertMyProfileHandler(
         {
             if (user is null)
             {
-                user = factory.Create(
-                    new CreateUserParams(command.Profile.Username, command.Sub, command.Profile.ImageUrl)
-                );
-                user.UpdateBio(command.Profile.Bio is null ? null : new Bio(command.Profile.Bio));
+                user = factory.Create(new CreateUserParams(command.Profile.Username, command.Sub, null));
+                ApplyDetails(user, command.Profile);
                 await users.AddAsync(user, cancellationToken);
             }
             else
@@ -57,8 +56,7 @@ internal sealed class UpsertMyProfileHandler(
                 if (!string.Equals(user.Username.Value, command.Profile.Username, StringComparison.Ordinal))
                     user.ChangeUsername(new Username(command.Profile.Username));
 
-                user.UpdateBio(command.Profile.Bio is null ? null : new Bio(command.Profile.Bio));
-                user.UpdateImageUrl(command.Profile.ImageUrl is null ? null : new ImageUrl(command.Profile.ImageUrl));
+                ApplyDetails(user, command.Profile);
                 await users.UpdateAsync(user, cancellationToken);
             }
         }
@@ -73,17 +71,19 @@ internal sealed class UpsertMyProfileHandler(
                 : Result<MyUserProfile>.Conflict("That profile conflicts with one that already exists.");
         }
 
+        await domainEvents.DispatchAsync(user.PopDomainEvents(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return Result<MyUserProfile>.Success(
-            new MyUserProfile(
-                user.Username.Value,
-                user.Bio?.Value,
-                user.ImageUrl?.Value,
-                user.IsPrivate,
-                user.CreatedAt
-            )
-        );
+        return Result<MyUserProfile>.Success(MyUserProfile.From(user));
+    }
+
+    private static void ApplyDetails(User user, UpsertMyProfileRequest profile)
+    {
+        if (profile.Bio is not null)
+            user.UpdateBio(string.IsNullOrWhiteSpace(profile.Bio) ? null : new Bio(profile.Bio));
+
+        if (profile.ImageUrl is not null)
+            user.UpdateImageUrl(string.IsNullOrWhiteSpace(profile.ImageUrl) ? null : new ImageUrl(profile.ImageUrl));
     }
 }
 
@@ -116,7 +116,7 @@ internal sealed class UpsertMyProfileValidator : AbstractValidator<UpsertMyProfi
         || username.All(character => char.IsLetterOrDigit(character) || character is '_' or '-');
 
     private static bool BeAnAbsoluteHttpUrl(string? imageUrl) =>
-        string.IsNullOrEmpty(imageUrl)
+        string.IsNullOrWhiteSpace(imageUrl)
         || (
             Uri.TryCreate(imageUrl, UriKind.Absolute, out Uri? uri)
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)

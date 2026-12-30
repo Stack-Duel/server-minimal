@@ -42,15 +42,7 @@ internal sealed class UpdateMyVisibilityHandler(
 
         await transaction.CommitAsync(cancellationToken);
 
-        return Result<MyUserProfile>.Success(
-            new MyUserProfile(
-                user.Username.Value,
-                user.Bio?.Value,
-                user.ImageUrl?.Value,
-                user.IsPrivate,
-                user.CreatedAt
-            )
-        );
+        return Result<MyUserProfile>.Success(MyUserProfile.From(user));
     }
 }
 

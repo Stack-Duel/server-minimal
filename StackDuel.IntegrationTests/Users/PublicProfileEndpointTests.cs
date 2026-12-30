@@ -52,7 +52,7 @@ public sealed class PublicProfileEndpointTests(PostgresFixture postgres) : IDisp
     }
 
     [Fact]
-    public async Task ReturnsTheProfile_WhenTheUserIsPrivate_AndFlagsIt()
+    public async Task WithholdsTheBioAndImage_WhenTheUserIsPrivate()
     {
         await UserDatabase.InsertAsync(
             postgres,
@@ -71,8 +71,8 @@ public sealed class PublicProfileEndpointTests(PostgresFixture postgres) : IDisp
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("public_private", profile!.Username);
-        Assert.Equal("private bio", profile.Bio);
-        Assert.Equal("https://example.com/p.png", profile.ImageUrl);
+        Assert.Null(profile.Bio);
+        Assert.Null(profile.ImageUrl);
         Assert.True(profile.IsPrivate);
     }
 

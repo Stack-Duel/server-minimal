@@ -15,8 +15,19 @@ internal sealed class GetPublicUserProfileHandler(UserReadRepository users)
         CancellationToken cancellationToken
     )
     {
-        PublicUserProfile? profile = await users.FindPublicProfileAsync(query.Username, cancellationToken);
+        UserProfile? profile = await users.FindProfileByUsernameAsync(query.Username, cancellationToken);
 
-        return profile is null ? Result<PublicUserProfile>.NotFound() : Result<PublicUserProfile>.Success(profile);
+        if (profile is null)
+            return Result<PublicUserProfile>.NotFound();
+
+        return Result<PublicUserProfile>.Success(
+            new PublicUserProfile(
+                profile.Username,
+                profile.IsPrivate ? null : profile.Bio,
+                profile.IsPrivate ? null : profile.ImageUrl,
+                profile.IsPrivate,
+                profile.CreatedAt
+            )
+        );
     }
 }

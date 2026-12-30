@@ -1,0 +1,18 @@
+info:
+  name: Clear my languages
+  type: http
+  seq: 8
+
+http:
+  method: PUT
+  url: "{{baseUrl}}{{apiV1}}/me/languages"
+  auth: inherit
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "languages": []
+      }
