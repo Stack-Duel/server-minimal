@@ -20,22 +20,22 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
     {
         using var client = await ClientWithProfile("lang_order");
 
-        var response = await Save(client, "rust", "csharp", "python");
+        var response = await Save(client, "cpp", "javascript", "python");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(["rust", "csharp", "python"], await Slugs(response));
-        Assert.Equal(["rust", "csharp", "python"], await Slugs(await client.GetAsync(MyLanguages, Token)));
+        Assert.Equal(["cpp", "javascript", "python"], await Slugs(response));
+        Assert.Equal(["cpp", "javascript", "python"], await Slugs(await client.GetAsync(MyLanguages, Token)));
     }
 
     [Fact]
     public async Task ReplacesTheEarlierLanguages()
     {
         using var client = await ClientWithProfile("lang_replace");
-        await Save(client, "rust", "csharp", "python");
+        await Save(client, "cpp", "javascript", "python");
 
-        await Save(client, "python", "rust");
+        await Save(client, "python", "cpp");
 
-        Assert.Equal(["python", "rust"], await Slugs(await client.GetAsync(MyLanguages, Token)));
+        Assert.Equal(["python", "cpp"], await Slugs(await client.GetAsync(MyLanguages, Token)));
     }
 
     [Theory]
@@ -46,7 +46,7 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
         using var client = await ClientWithProfile(username);
         var before = await client.GetFromJsonAsync<MyUserProfile>("/api/v1/me", Token);
 
-        await Save(client, username == "lang_setup" ? ["go"] : []);
+        await Save(client, username == "lang_setup" ? ["java"] : []);
         var after = await client.GetFromJsonAsync<MyUserProfile>("/api/v1/me", Token);
 
         Assert.False(before!.IsSetupComplete);
@@ -55,6 +55,7 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
 
     [Theory]
     [InlineData("lang_unknown", """{ "languages": ["python", "cobol"] }""")]
+    [InlineData("lang_inactive", """{ "languages": ["python", "csharp"] }""")]
     [InlineData("lang_nullitem", """{ "languages": ["python", null] }""")]
     [InlineData("lang_repeated", """{ "languages": ["python", "python"] }""")]
     [InlineData("lang_null", """{ "languages": null }""")]
@@ -62,7 +63,7 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
     public async Task RejectsInvalidLanguages_AndKeepsTheSavedOnes(string username, string body)
     {
         using var client = await ClientWithProfile(username);
-        await Save(client, "rust");
+        await Save(client, "cpp");
 
         var response = await client.PutAsync(
             MyLanguages,
@@ -73,7 +74,7 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("Languages", errors.RootElement[0].GetProperty("identifier").GetString());
-        Assert.Equal(["rust"], await Slugs(await client.GetAsync(MyLanguages, Token)));
+        Assert.Equal(["cpp"], await Slugs(await client.GetAsync(MyLanguages, Token)));
     }
 
     [Fact]
@@ -83,7 +84,7 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
         using var caller = await ClientWithProfile("lang_caller");
         await Save(bystander, "java");
 
-        await Save(caller, "go");
+        await Save(caller, "python");
 
         Assert.Equal(["java"], await Slugs(await bystander.GetAsync(MyLanguages, Token)));
     }
@@ -93,7 +94,7 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
     {
         using var client = _factory.ClientFor("auth0|lang-no-profile");
 
-        var response = await Save(client, "go");
+        var response = await Save(client, "java");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -107,7 +108,7 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
         foreach (var client in new[] { anonymous, noSubject })
         {
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(MyLanguages, Token)).StatusCode);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await Save(client, "go")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Save(client, "java")).StatusCode);
         }
     }
 
@@ -116,15 +117,15 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
     {
         using var client = await ClientWithProfile("Lang_Public");
         using var anonymous = _factory.AnonymousClient();
-        await Save(client, "swift", "kotlin");
+        await Save(client, "cpp", "java");
 
         string[] whenPublic = await Slugs(await anonymous.GetAsync("/api/v1/users/lang_public/languages", Token));
         await client.PutAsJsonAsync("/api/v1/me/visibility", new { isPrivate = true }, Token);
         string[] whenPrivate = await Slugs(await anonymous.GetAsync("/api/v1/users/lang_public/languages", Token));
 
-        Assert.Equal(["swift", "kotlin"], whenPublic);
+        Assert.Equal(["cpp", "java"], whenPublic);
         Assert.Empty(whenPrivate);
-        Assert.Equal(["swift", "kotlin"], await Slugs(await client.GetAsync(MyLanguages, Token)));
+        Assert.Equal(["cpp", "java"], await Slugs(await client.GetAsync(MyLanguages, Token)));
     }
 
     [Fact]
@@ -132,24 +133,27 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
     {
         using var client = await ClientWithProfile("lang_retired");
         using var anonymous = _factory.AnonymousClient();
-        await Save(client, "php", "go");
+        await Save(client, "cpp", "java");
 
-        await SetActive("php", false);
+        await SetActive("cpp", false);
         try
         {
             var all = await anonymous.GetFromJsonAsync<List<LanguageDetail>>("/api/v1/languages", Token);
 
-            Assert.DoesNotContain(all!, language => language.Slug == "php");
-            Assert.Equal(["go"], await Slugs(await client.GetAsync(MyLanguages, Token)));
-            Assert.Equal(["go"], await Slugs(await anonymous.GetAsync("/api/v1/users/lang_retired/languages", Token)));
-            Assert.Equal(HttpStatusCode.BadRequest, (await Save(client, "php")).StatusCode);
+            Assert.DoesNotContain(all!, language => language.Slug == "cpp");
+            Assert.Equal(["java"], await Slugs(await client.GetAsync(MyLanguages, Token)));
+            Assert.Equal(
+                ["java"],
+                await Slugs(await anonymous.GetAsync("/api/v1/users/lang_retired/languages", Token))
+            );
+            Assert.Equal(HttpStatusCode.BadRequest, (await Save(client, "cpp")).StatusCode);
         }
         finally
         {
-            await SetActive("php", true);
+            await SetActive("cpp", true);
         }
 
-        Assert.Equal(["php", "go"], await Slugs(await client.GetAsync(MyLanguages, Token)));
+        Assert.Equal(["cpp", "java"], await Slugs(await client.GetAsync(MyLanguages, Token)));
     }
 
     private async Task SetActive(string slug, bool isActive)

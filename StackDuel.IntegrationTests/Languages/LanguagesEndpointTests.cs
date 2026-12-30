@@ -11,7 +11,7 @@ public sealed class LanguagesEndpointTests(PostgresFixture postgres) : IDisposab
     private static readonly CancellationToken Token = TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ListsEveryLanguageByName_WithoutAToken()
+    public async Task ListsActiveLanguagesByName_WithoutAToken()
     {
         using var client = _factory.AnonymousClient();
 
@@ -19,15 +19,13 @@ public sealed class LanguagesEndpointTests(PostgresFixture postgres) : IDisposab
         var languages = await response.Content.ReadFromJsonAsync<List<LanguageDetail>>(Token);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(12, languages!.Count);
-        Assert.Equal("C#", languages.Single(language => language.Slug == "csharp").Name);
-        Assert.All(languages, language => Assert.NotEmpty(language.Versions));
-        Assert.Equal(languages.OrderBy(language => language.Name, StringComparer.OrdinalIgnoreCase), languages);
+        Assert.Equal(["C++", "Java", "JavaScript", "Python"], languages!.Select(language => language.Name));
+        Assert.All(languages!, language => Assert.NotEmpty(language.Versions));
     }
 
     [Theory]
     [InlineData("python", "3.15", "3.14", "3.13", "3.12")]
-    [InlineData("csharp", "11", "10")]
+    [InlineData("java", "27", "25", "21")]
     public async Task ListsVersionsNewestFirst(string slug, params string[] versions)
     {
         using var client = _factory.AnonymousClient();
@@ -43,16 +41,19 @@ public sealed class LanguagesEndpointTests(PostgresFixture postgres) : IDisposab
         await using NpgsqlConnection connection = new(postgres.ConnectionString);
         await connection.OpenAsync(Token);
         await using var insert = connection.CreateCommand();
-        insert.CommandText = "insert into language_versions values (8, '1.99')";
+        insert.CommandText = "insert into language_versions values (3, '3.9')";
         await insert.ExecuteNonQueryAsync(Token);
         using var client = _factory.AnonymousClient();
 
         var languages = await client.GetFromJsonAsync<List<LanguageDetail>>("/api/v1/languages", Token);
 
         await using var delete = connection.CreateCommand();
-        delete.CommandText = "delete from language_versions where language_id = 8 and version = '1.99'";
+        delete.CommandText = "delete from language_versions where language_id = 3 and version = '3.9'";
         await delete.ExecuteNonQueryAsync(Token);
-        Assert.Equal(["1.100", "1.99"], languages!.Single(language => language.Slug == "rust").Versions);
+        Assert.Equal(
+            ["3.15", "3.14", "3.13", "3.12", "3.9"],
+            languages!.Single(language => language.Slug == "python").Versions
+        );
     }
 
     public void Dispose() => _factory.Dispose();

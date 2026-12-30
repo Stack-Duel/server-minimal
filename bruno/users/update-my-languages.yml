@@ -14,5 +14,5 @@ http:
     type: json
     data: |-
       {
-        "languages": ["python", "csharp"]
+        "languages": ["python", "java"]
       }
