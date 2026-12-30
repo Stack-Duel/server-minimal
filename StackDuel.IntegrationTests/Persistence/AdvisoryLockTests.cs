@@ -56,6 +56,27 @@ public sealed class AdvisoryLockTests(PostgresFixture postgres) : IDisposable
     }
 
     [Fact]
+    public async Task AcquireUserScopedLock_HoldsAnAdvisoryLockForTheTransaction()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var session = scope.ServiceProvider.GetRequiredService<IDbSession>();
+        var locks = scope.ServiceProvider.GetRequiredService<IAdvisoryLockService>();
+
+        await using var transaction = await unitOfWork.BeginTransactionAsync(Token);
+        await locks.AcquireUserScopedLockAsync(Guid.CreateVersion7(), Token);
+
+        var connection = await session.GetConnectionAsync(Token);
+        long held = await connection.ExecuteScalarAsync<long>(
+            "select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()",
+            null,
+            session.Transaction
+        );
+
+        Assert.Equal(1, held);
+    }
+
+    [Fact]
     public async Task RunExclusive_CommitsTheWorkAndReturnsItsResult()
     {
         await using var scope = _factory.Services.CreateAsyncScope();
