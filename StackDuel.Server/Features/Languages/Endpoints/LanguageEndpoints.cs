@@ -17,8 +17,7 @@ public static class LanguageEndpoints
             .AllowAnonymous()
             .WithName("GetLanguages")
             .WithSummary("Lists the languages a player can know, each with its versions, newest first.")
-            .Produces<IReadOnlyList<LanguageDetail>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .Produces<IReadOnlyList<LanguageDetail>>(StatusCodes.Status200OK);
 
         return endpoints;
     }

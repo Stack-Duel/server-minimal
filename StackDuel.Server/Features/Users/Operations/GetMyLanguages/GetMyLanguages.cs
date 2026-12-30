@@ -5,13 +5,13 @@ using StackDuel.Server.Features.Users.Persistence;
 
 namespace StackDuel.Server.Features.Users.Operations.GetMyLanguages;
 
-public sealed record GetMyLanguagesQuery(string Sub) : IQuery<Result<IReadOnlyList<Language>>>;
+public sealed record GetMyLanguagesQuery(string Sub) : IQuery<Result<IReadOnlyList<LanguageSummary>>>;
 
 internal sealed class GetMyLanguagesHandler(UserLanguageRepository languages)
-    : Mediator.IQueryHandler<GetMyLanguagesQuery, Result<IReadOnlyList<Language>>>
+    : Mediator.IQueryHandler<GetMyLanguagesQuery, Result<IReadOnlyList<LanguageSummary>>>
 {
-    public async ValueTask<Result<IReadOnlyList<Language>>> Handle(
+    public async ValueTask<Result<IReadOnlyList<LanguageSummary>>> Handle(
         GetMyLanguagesQuery query,
         CancellationToken cancellationToken
-    ) => Result<IReadOnlyList<Language>>.Success(await languages.FindBySubAsync(query.Sub, cancellationToken));
+    ) => Result<IReadOnlyList<LanguageSummary>>.Success(await languages.FindBySubAsync(query.Sub, cancellationToken));
 }

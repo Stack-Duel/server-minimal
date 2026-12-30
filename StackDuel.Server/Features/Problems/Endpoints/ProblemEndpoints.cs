@@ -36,7 +36,6 @@ public static class ProblemEndpoints
             )
             .Produces<PageResult<ProblemListItem>>(StatusCodes.Status200OK)
             .Produces<IEnumerable<ValidationError>>(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .AddOpenApiOperationTransformer(MarkParametersOptional);
 
         problems
@@ -45,8 +44,7 @@ public static class ProblemEndpoints
             .WithName("GetProblemBySlug")
             .WithSummary("Gets the current published version of a problem.")
             .Produces<ProblemDetail>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return endpoints;
     }

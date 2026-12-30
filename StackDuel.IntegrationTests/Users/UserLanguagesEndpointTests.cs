@@ -178,7 +178,11 @@ public sealed class UserLanguagesEndpointTests(PostgresFixture postgres) : IDisp
         client.PutAsJsonAsync(MyLanguages, new { languages }, Token);
 
     private static async Task<string[]> Slugs(HttpResponseMessage response) =>
-        [.. (await response.Content.ReadFromJsonAsync<List<Language>>(Token))!.Select(language => language.Slug)];
+        [
+            .. (await response.Content.ReadFromJsonAsync<List<LanguageSummary>>(Token))!.Select(language =>
+                language.Slug
+            ),
+        ];
 
     public void Dispose() => _factory.Dispose();
 }

@@ -9,16 +9,16 @@ using StackDuel.Server.Features.Users.Persistence;
 namespace StackDuel.Server.Features.Users.Operations.UpdateMyLanguages;
 
 public sealed record UpdateMyLanguagesCommand(string Sub, UpdateMyLanguagesRequest Request)
-    : ICommand<Result<IReadOnlyList<Language>>>;
+    : ICommand<Result<IReadOnlyList<LanguageSummary>>>;
 
 internal sealed class UpdateMyLanguagesHandler(
     UserWriteRepository users,
     UserLanguageRepository languages,
     IUnitOfWork unitOfWork,
     IAdvisoryLockService advisoryLocks
-) : Mediator.ICommandHandler<UpdateMyLanguagesCommand, Result<IReadOnlyList<Language>>>
+) : Mediator.ICommandHandler<UpdateMyLanguagesCommand, Result<IReadOnlyList<LanguageSummary>>>
 {
-    public async ValueTask<Result<IReadOnlyList<Language>>> Handle(
+    public async ValueTask<Result<IReadOnlyList<LanguageSummary>>> Handle(
         UpdateMyLanguagesCommand command,
         CancellationToken cancellationToken
     )
@@ -36,13 +36,13 @@ internal sealed class UpdateMyLanguagesHandler(
         var user = await users.FindBySubAsync(command.Sub, cancellationToken);
 
         if (user is null)
-            return Result<IReadOnlyList<Language>>.NotFound();
+            return Result<IReadOnlyList<LanguageSummary>>.NotFound();
 
         int saved = await languages.ReplaceAsync(user.Id, slugs, cancellationToken);
 
         if (saved != slugs.Length)
         {
-            return Result<IReadOnlyList<Language>>.Invalid(
+            return Result<IReadOnlyList<LanguageSummary>>.Invalid(
                 new ValidationError("Languages", "One or more languages are not supported.")
             );
         }
@@ -53,7 +53,7 @@ internal sealed class UpdateMyLanguagesHandler(
         var ordered = await languages.FindBySubAsync(command.Sub, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return Result<IReadOnlyList<Language>>.Success(ordered);
+        return Result<IReadOnlyList<LanguageSummary>>.Success(ordered);
     }
 }
 

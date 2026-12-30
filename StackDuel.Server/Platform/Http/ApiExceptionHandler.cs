@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,9 +15,12 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
         // Minimal APIs throw BadHttpRequestException for unreadable bodies (malformed JSON, wrong types)
         // when RouteHandlerOptions.ThrowOnBadRequest is on, which is the default in Development.
         // These are client errors, so answer with their own status code rather than a 500.
-        ProblemDetails problem = exception is BadHttpRequestException badRequest
-            ? ClientError(httpContext, badRequest)
-            : ServerError(httpContext, exception);
+        ProblemDetails problem = exception switch
+        {
+            BadHttpRequestException badRequest => ClientError(httpContext, badRequest),
+            DbException { IsTransient: true } => DatabaseUnavailable(httpContext, exception),
+            _ => ServerError(httpContext, exception),
+        };
 
         httpContext.Response.StatusCode = problem.Status!.Value;
 
@@ -36,6 +40,18 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
         };
     }
 
+    private ProblemDetails DatabaseUnavailable(HttpContext httpContext, Exception exception)
+    {
+        LogDatabaseUnavailable(logger, exception, httpContext.Request.Path);
+
+        return new ProblemDetails
+        {
+            Status = StatusCodes.Status503ServiceUnavailable,
+            Title = "The service is temporarily unavailable.",
+            Type = "https://httpstatuses.com/503",
+        };
+    }
+
     private ProblemDetails ServerError(HttpContext httpContext, Exception exception)
     {
         LogUnhandledException(logger, exception, httpContext.Request.Path);
@@ -50,6 +66,13 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
 
     [Microsoft.Extensions.Logging.LoggerMessage(Level = LogLevel.Error, Message = "Unhandled API exception for {Path}")]
     private static partial void LogUnhandledException(
+        ILogger<ApiExceptionHandler> logger,
+        Exception exception,
+        string path
+    );
+
+    [Microsoft.Extensions.Logging.LoggerMessage(Level = LogLevel.Error, Message = "Database unavailable for {Path}")]
+    private static partial void LogDatabaseUnavailable(
         ILogger<ApiExceptionHandler> logger,
         Exception exception,
         string path

@@ -55,8 +55,8 @@ builder.Services.AddScoped<
 >();
 builder.Services.AddScoped<IValidator<UpdateMyLanguagesCommand>, UpdateMyLanguagesValidator>();
 builder.Services.AddScoped<
-    IPipelineBehavior<UpdateMyLanguagesCommand, Result<IReadOnlyList<Language>>>,
-    ValidationBehavior<UpdateMyLanguagesCommand, IReadOnlyList<Language>>
+    IPipelineBehavior<UpdateMyLanguagesCommand, Result<IReadOnlyList<LanguageSummary>>>,
+    ValidationBehavior<UpdateMyLanguagesCommand, IReadOnlyList<LanguageSummary>>
 >();
 builder.Services.AddScoped<IValidator<GetProblemsPageableQuery>, GetProblemsPageableValidator>();
 builder.Services.AddScoped<

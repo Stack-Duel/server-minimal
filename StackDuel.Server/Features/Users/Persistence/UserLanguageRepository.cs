@@ -6,11 +6,11 @@ namespace StackDuel.Server.Features.Users.Persistence;
 
 internal sealed class UserLanguageRepository(IDbSession session)
 {
-    public async Task<IReadOnlyList<Language>> FindBySubAsync(string sub, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<LanguageSummary>> FindBySubAsync(string sub, CancellationToken cancellationToken)
     {
         var connection = await session.GetConnectionAsync(cancellationToken);
 
-        var languages = await connection.QueryAsync<Language>(
+        var languages = await connection.QueryAsync<LanguageSummary>(
             """
             select l.slug, l.name
             from user_languages ul
@@ -25,14 +25,14 @@ internal sealed class UserLanguageRepository(IDbSession session)
         return [.. languages];
     }
 
-    public async Task<IReadOnlyList<Language>> FindPublicByUsernameAsync(
+    public async Task<IReadOnlyList<LanguageSummary>> FindPublicByUsernameAsync(
         string username,
         CancellationToken cancellationToken
     )
     {
         var connection = await session.GetConnectionAsync(cancellationToken);
 
-        var languages = await connection.QueryAsync<Language>(
+        var languages = await connection.QueryAsync<LanguageSummary>(
             """
             select l.slug, l.name
             from user_languages ul

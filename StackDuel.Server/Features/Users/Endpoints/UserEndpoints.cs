@@ -24,16 +24,14 @@ public static class UserEndpoints
             .AllowAnonymous()
             .WithName("GetPublicUserProfile")
             .Produces<PublicUserProfile>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         users
             .MapGet("/{username}/languages", GetPublicLanguages)
             .AllowAnonymous()
             .WithName("GetPublicUserLanguages")
             .WithSummary("Lists a player's languages, best first. Empty when the profile is private.")
-            .Produces<IReadOnlyList<Language>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .Produces<IReadOnlyList<LanguageSummary>>(StatusCodes.Status200OK);
 
         var me = endpoints.MapGroup("/me").WithTags("Users").RequireAuthorization().RequireRateLimiting("api");
 
@@ -41,8 +39,7 @@ public static class UserEndpoints
             .WithName("GetMyProfile")
             .Produces<MyUserProfile>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         me.MapPut("/", UpsertMyProfile)
             .WithName("UpsertMyProfile")
@@ -50,8 +47,7 @@ public static class UserEndpoints
             .Produces<MyUserProfile>(StatusCodes.Status200OK)
             .Produces<IEnumerable<ValidationError>>(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         me.MapPut("/visibility", UpdateMyVisibility)
             .WithName("UpdateMyVisibility")
@@ -59,25 +55,22 @@ public static class UserEndpoints
             .Produces<MyUserProfile>(StatusCodes.Status200OK)
             .Produces<IEnumerable<ValidationError>>(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         me.MapGet("/languages", GetMyLanguages)
             .WithName("GetMyLanguages")
             .WithSummary("Lists the caller's languages, best first.")
-            .Produces<IReadOnlyList<Language>>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .Produces<IReadOnlyList<LanguageSummary>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         me.MapPut("/languages", UpdateMyLanguages)
             .WithName("UpdateMyLanguages")
             .WithSummary("Replaces the caller's languages, best first, and finishes account setup.")
             .Accepts<UpdateMyLanguagesRequest>("application/json")
-            .Produces<IReadOnlyList<Language>>(StatusCodes.Status200OK)
+            .Produces<IReadOnlyList<LanguageSummary>>(StatusCodes.Status200OK)
             .Produces<IEnumerable<ValidationError>>(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return endpoints;
     }
