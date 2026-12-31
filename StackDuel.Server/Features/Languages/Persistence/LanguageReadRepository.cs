@@ -16,7 +16,7 @@ internal sealed class LanguageReadRepository(IDbSession session)
             """
             select l.slug, l.name, v.version
             from languages l
-            join language_versions v on v.language_id = l.id
+            join language_versions v on v.language_id = l.id and v.is_active
             where l.is_active
             order by l.name, string_to_array(v.version, '.')::int[] desc
             """,

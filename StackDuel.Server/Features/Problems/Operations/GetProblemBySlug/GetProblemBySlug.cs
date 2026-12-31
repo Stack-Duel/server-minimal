@@ -8,7 +8,7 @@ namespace StackDuel.Server.Features.Problems.Operations.GetProblemBySlug;
 
 public sealed record GetProblemBySlugQuery(string Slug) : IQuery<Result<ProblemDetail>>;
 
-internal sealed class GetProblemBySlugHandler(ProblemReadRepository problems)
+internal sealed class GetProblemBySlugHandler(ProblemReadRepository problems, ProblemSetupReadRepository setups)
     : Mediator.IQueryHandler<GetProblemBySlugQuery, Result<ProblemDetail>>
 {
     public async ValueTask<Result<ProblemDetail>> Handle(
@@ -22,6 +22,7 @@ internal sealed class GetProblemBySlugHandler(ProblemReadRepository problems)
             return Result<ProblemDetail>.NotFound();
 
         var tags = await problems.GetTagNamesAsync(row.Id, cancellationToken);
+        var currentSetups = await setups.GetCurrentAsync(row.VersionId, cancellationToken);
 
         return Result<ProblemDetail>.Success(
             new ProblemDetail(
@@ -32,7 +33,8 @@ internal sealed class GetProblemBySlugHandler(ProblemReadRepository problems)
                 row.Difficulty,
                 new Difficulty(row.Difficulty).Tier,
                 row.VersionNumber,
-                tags
+                tags,
+                currentSetups
             )
         );
     }

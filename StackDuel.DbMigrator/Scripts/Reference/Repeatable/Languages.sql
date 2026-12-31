@@ -24,8 +24,9 @@ with supported (language_id, versions) as (
         (5, array['11', '10']),
         (6, array['14'])
 ),
-removed as (
-    delete from language_versions existing
+retired as (
+    update language_versions existing
+    set is_active = false
     where not exists (
         select 1
         from supported
@@ -36,4 +37,5 @@ removed as (
 insert into language_versions (language_id, version)
 select supported.language_id, unnest(supported.versions)
 from supported
-on conflict (language_id, version) do nothing;
+on conflict (language_id, version) do update
+set is_active = true;
