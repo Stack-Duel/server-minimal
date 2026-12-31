@@ -290,6 +290,53 @@ public sealed class ProblemSetupEndpointTests(PostgresFixture postgres) : IDispo
     }
 
     [Theory]
+    [InlineData("{}", "[]")]
+    [InlineData("[1]", "[]")]
+    [InlineData("""[{"name": "size"}]""", "[]")]
+    [InlineData("""[{"type": "integer"}]""", "[]")]
+    [InlineData("""[{"name": "not a name", "type": "integer"}]""", "[]")]
+    [InlineData("""[{"name": "size", "type": 1}]""", "[]")]
+    [InlineData("""[{"name": "size", "type": "integer", "Type": 1}]""", "[]")]
+    [InlineData("[]", "{}")]
+    [InlineData("[]", "[null]")]
+    [InlineData("[]", """[{"name": "size", "returnType": "integer"}]""")]
+    [InlineData("[]", """[{"name": "size", "parameters": []}]""")]
+    [InlineData("[]", """[{"parameters": [], "returnType": "integer"}]""")]
+    [InlineData("[]", """[{"name": "size", "parameters": [{"name": "at"}], "returnType": "integer"}]""")]
+    public async Task RefusesMalformedCustomTypes(string fields, string methods) =>
+        await AssertMalformedAsync(Starter with { Types = [new("Shape", "Properties", fields, methods)] });
+
+    [Theory]
+    [InlineData("function", "[]")]
+    [InlineData("function", """{"parameters": []}""")]
+    [InlineData("function", """{"returnType": "integer"}""")]
+    [InlineData("function", """{"parameters": [{"name": "at"}], "returnType": "integer"}""")]
+    [InlineData("function", """{"parameters": [], "returnType": "integer", "methods": [1]}""")]
+    [InlineData("class", """{"parameters": []}""")]
+    [InlineData("class", """{"parameters": [], "methods": [{"name": "size", "returnType": "integer"}]}""")]
+    [InlineData("class", """{"parameters": [], "methods": [], "returnType": 1}""")]
+    public async Task RefusesMalformedSignatures(string testType, string signature) =>
+        await AssertMalformedAsync(Starter with { TestType = testType, Signature = signature });
+
+    [Theory]
+    [InlineData("[1]")]
+    [InlineData("[null]")]
+    [InlineData("""[{"method": "add"}]""")]
+    [InlineData("""[{"arguments": []}]""")]
+    [InlineData("""[{"method": "add", "arguments": 1}]""")]
+    [InlineData("""[{"method": "not a name", "arguments": []}]""")]
+    [InlineData("""[{"method": "add", "arguments": [], "extra": 1}]""")]
+    public async Task RefusesMalformedCalls(string calls) =>
+        await AssertMalformedAsync(
+            Starter with
+            {
+                TestType = "class",
+                Signature = """{"parameters": [], "methods": []}""",
+                TestCases = [new($$"""{"arguments": [], "calls": {{calls}}}""", "[]")],
+            }
+        );
+
+    [Theory]
     [InlineData("Point")]
     [InlineData("Point?[]")]
     [InlineData("intger")]
@@ -535,6 +582,16 @@ public sealed class ProblemSetupEndpointTests(PostgresFixture postgres) : IDispo
     }
 
     public void Dispose() => _factory.Dispose();
+
+    private async Task AssertMalformedAsync(SeedSetup setup)
+    {
+        Guid problem = await InsertProblemAsync("Setup Malformed");
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(() => PublishAsync(problem, "3.15", setup));
+
+        Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
+        Assert.NotNull(exception.ConstraintName);
+    }
 
     private async Task AssertUnlinkedTypeAsync(SeedSetup setup)
     {
