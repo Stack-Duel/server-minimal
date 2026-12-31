@@ -21,6 +21,49 @@ public sealed class MigrateCommandTests(MigratorFixture postgres) : IDisposable
     }
 
     [Fact]
+    public async Task Migrate_LetsOnlyTheDefaultGroupSubmitCode()
+    {
+        string database = await postgres.CreateDatabaseAsync();
+        await RunAsync(database);
+
+        int exitCode = await RunAsync(database);
+
+        Assert.Equal(UpgradeRunner.Success, exitCode);
+        Assert.Equal(
+            "default-user submission:create",
+            await MigratorFixture.ScalarAsync(
+                database,
+                """
+                select string_agg(concat_ws(' ', groups.name, permissions.code), ',')
+                from groups
+                join group_roles on group_roles.group_id = groups.id
+                join role_permissions on role_permissions.role_id = group_roles.role_id
+                join permissions on permissions.id = role_permissions.permission_id
+                """
+            )
+        );
+    }
+
+    [Fact]
+    public async Task Migrate_SeedsAuthorizationWithVersion7Ids()
+    {
+        string database = await postgres.CreateDatabaseAsync();
+
+        await RunAsync(database);
+
+        Assert.Equal(
+            true,
+            await MigratorFixture.ScalarAsync(
+                database,
+                """
+                select bool_and(uuid_extract_version(id) = 7)
+                from (select id from groups union all select id from roles union all select id from permissions) seeded
+                """
+            )
+        );
+    }
+
+    [Fact]
     public async Task Migrate_LimitsTheRunToTheRequestedGroups()
     {
         string database = await postgres.CreateDatabaseAsync();

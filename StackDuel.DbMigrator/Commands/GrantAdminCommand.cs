@@ -48,8 +48,16 @@ internal static class GrantAdminCommand
                     return UpgradeRunner.Failure;
                 }
 
-                await AddToGroupAsync(connection, userId.Value, groupId.Value, cancellationToken);
+                await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+                if (!await AddToGroupAsync(connection, userId.Value, groupId.Value, cancellationToken))
+                {
+                    AnsiConsole.MarkupLine($"[grey]'{Markup.Escape(name)}' is already in the admin group.[/]");
+                    return UpgradeRunner.Success;
+                }
+
                 await RecordAuditEntryAsync(connection, userId.Value, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
 
                 AnsiConsole.MarkupLine($"[green]Granted the admin group to '{Markup.Escape(name)}'.[/]");
 
@@ -85,7 +93,7 @@ internal static class GrantAdminCommand
         return await command.ExecuteScalarAsync(cancellationToken) as Guid?;
     }
 
-    private static async Task AddToGroupAsync(
+    private static async Task<bool> AddToGroupAsync(
         NpgsqlConnection connection,
         Guid userId,
         Guid groupId,
@@ -101,7 +109,7 @@ internal static class GrantAdminCommand
         command.Parameters.AddWithValue("userId", userId);
         command.Parameters.AddWithValue("groupId", groupId);
 
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
     }
 
     private static async Task RecordAuditEntryAsync(
@@ -113,8 +121,9 @@ internal static class GrantAdminCommand
         await using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO audit_log_entries (id, actor_user_id, actor_username, action, target_type, target_id, created_at)
-            VALUES (gen_random_uuid(), NULL, @actor, @action, 'user', @targetId, now())
+            VALUES (@id, NULL, @actor, @action, 'user', @targetId, now())
             """;
+        command.Parameters.AddWithValue("id", Guid.CreateVersion7());
         command.Parameters.AddWithValue("actor", ActorUsername);
         command.Parameters.AddWithValue("action", Action);
         command.Parameters.AddWithValue("targetId", userId.ToString());
