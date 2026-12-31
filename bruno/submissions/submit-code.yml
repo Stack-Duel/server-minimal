@@ -1,0 +1,19 @@
+info:
+  name: Submit code against every test
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}{{apiV1}}/problems/hello-world/setups/{{setupId}}/submissions"
+  auth: inherit
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "kind": "Submit",
+        "sourceCode": "def hello_world() -> str:\n    return \"Hello, World!\"\n"
+      }

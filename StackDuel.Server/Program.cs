@@ -6,11 +6,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi;
 using StackDuel.Kernel.Messaging;
 using StackDuel.Server.Behaviors;
+using StackDuel.Server.Features.Execution;
 using StackDuel.Server.Features.Languages.Contracts;
 using StackDuel.Server.Features.Languages.Endpoints;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Endpoints;
 using StackDuel.Server.Features.Problems.Operations.GetProblemsPageable;
+using StackDuel.Server.Features.Submissions.Contracts;
+using StackDuel.Server.Features.Submissions.Endpoints;
+using StackDuel.Server.Features.Submissions.Operations.CreateSubmission;
 using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Contracts;
 using StackDuel.Server.Features.Users.Endpoints;
@@ -19,6 +23,7 @@ using StackDuel.Server.Features.Users.Operations.UpdateMyVisibility;
 using StackDuel.Server.Features.Users.Operations.UpsertMyProfile;
 using StackDuel.Server.Messaging;
 using StackDuel.Server.Platform.Http;
+using StackDuel.Server.Platform.Messaging;
 using StackDuel.Server.Platform.Pagination;
 using StackDuel.Server.Platform.Persistence;
 using StackDuel.Server.Platform.Telemetry;
@@ -33,10 +38,13 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
     resolvers.Insert(0, UserJsonContext.Default);
     resolvers.Insert(0, ProblemJsonContext.Default);
     resolvers.Insert(0, LanguageJsonContext.Default);
+    resolvers.Insert(0, SubmissionJsonContext.Default);
 });
 
 builder.Services.AddAuth0();
 builder.Services.AddPersistence();
+builder.Services.AddMessaging(builder.Configuration);
+builder.Services.AddExecution();
 builder.Services.AddTelemetry(builder.Configuration);
 builder.Services.AddMediator(options =>
 {
@@ -62,6 +70,11 @@ builder.Services.AddScoped<IValidator<GetProblemsPageableQuery>, GetProblemsPage
 builder.Services.AddScoped<
     IPipelineBehavior<GetProblemsPageableQuery, Result<PageResult<ProblemListItem>>>,
     ValidationBehavior<GetProblemsPageableQuery, PageResult<ProblemListItem>>
+>();
+builder.Services.AddScoped<IValidator<CreateSubmissionCommand>, CreateSubmissionValidator>();
+builder.Services.AddScoped<
+    IPipelineBehavior<CreateSubmissionCommand, Result<SubmissionDetail>>,
+    ValidationBehavior<CreateSubmissionCommand, SubmissionDetail>
 >();
 builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 builder.Services.AddHttpContextAccessor();
@@ -91,21 +104,25 @@ builder.Services.AddRateLimiter(options =>
         context.HttpContext.Response.Headers.RetryAfter = "60";
         return ValueTask.CompletedTask;
     };
-    options.AddPolicy("api", httpContext =>
-    {
-        string? sub = httpContext.User.FindFirst("sub")?.Value;
-        string partition = !string.IsNullOrWhiteSpace(sub)
-            ? $"sub:{sub}"
-            : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+    AddPerMinutePolicy("api", 60);
+    AddPerMinutePolicy(SubmissionEndpoints.CreatePolicy, 20);
+    AddPerMinutePolicy(SubmissionEndpoints.ReadPolicy, 180);
 
-        return RateLimitPartition.GetFixedWindowLimiter(partition, _ => new FixedWindowRateLimiterOptions
+    void AddPerMinutePolicy(string name, int permitLimit) => options.AddPolicy(name, httpContext =>
         {
-            PermitLimit = 60,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0,
-            AutoReplenishment = true,
+            string? sub = httpContext.User.FindFirst("sub")?.Value;
+            string partition = !string.IsNullOrWhiteSpace(sub)
+                ? $"sub:{sub}"
+                : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+
+            return RateLimitPartition.GetFixedWindowLimiter(partition, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
         });
-    });
 });
 
 builder.Services.AddProblemDetails();
@@ -168,6 +185,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapApiGroup().MapUserEndpoints().MapProblemEndpoints().MapLanguageEndpoints();
+app.MapApiGroup().MapUserEndpoints().MapProblemEndpoints().MapLanguageEndpoints().MapSubmissionEndpoints();
 
 await app.RunAsync();

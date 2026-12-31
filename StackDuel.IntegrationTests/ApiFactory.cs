@@ -4,17 +4,29 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Options;
+using StackDuel.IntegrationTests.Submissions;
+using StackDuel.Server.Features.Execution.Engines.Judge0;
+using StackDuel.Server.Platform.Messaging;
 
 namespace StackDuel.IntegrationTests;
 
 public sealed class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Program>
 {
+    public FakeJudge0 Judge0 { get; } = new();
+
+    internal FakeMessageBus Bus { get; } = new();
+
+    public bool UsesRabbitMq { get; init; }
+
+    public Dictionary<string, string?> Settings { get; } =
+        new() { ["Execution:RunWorker"] = "false", ["Execution:Judge0:BaseUrl"] = "https://judge0.test/api" };
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
         builder.ConfigureAppConfiguration(configuration =>
             configuration.AddInMemoryCollection(
-                new Dictionary<string, string?>
+                new Dictionary<string, string?>(Settings)
                 {
                     ["ConnectionStrings:DefaultConnection"] = postgres.ConnectionString,
                     ["Auth0:Domain"] = "stackduel-test.auth0.com",
@@ -22,6 +34,12 @@ public sealed class ApiFactory(PostgresFixture postgres) : WebApplicationFactory
                 }
             )
         );
+        builder.ConfigureTestServices(services =>
+            services.AddHttpClient(Judge0Engine.EngineName).ConfigurePrimaryHttpMessageHandler(() => Judge0)
+        );
+        if (!UsesRabbitMq)
+            builder.ConfigureTestServices(services => services.AddSingleton<IMessageBus>(Bus));
+
         builder.ConfigureTestServices(static services =>
             services
                 .AddAuthentication(static options =>
