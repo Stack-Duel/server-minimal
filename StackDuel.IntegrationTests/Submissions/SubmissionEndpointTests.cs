@@ -23,7 +23,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
     {
         EntryPoint = "double",
         Signature = """{"parameters": [{"name": "value", "type": "integer"}], "returnType": "integer"}""",
-        TestCases = [new("[1]", "2"), new("[21]", "42", IsSample: false)],
+        TestCases = [new("[1]", "2"), new("[48151623]", "96303246", IsSample: false)],
     };
 
     private static readonly SeedSetup Printer = new()
@@ -59,7 +59,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
     public async Task ACorrectSubmission_IsAccepted_WithoutShowingHiddenTests()
     {
         Guid setup = await PublishAsync(Doubler);
-        _factory.Judge0.Run = run => Returns(run, run.Stdin == "[1]" ? "2" : "42", "hello");
+        _factory.Judge0.Run = run => Returns(run, run.Stdin == "[1]" ? "2" : "96303246", "hello");
 
         SubmissionDetail queued = await CreateAsync(setup, SubmissionKind.Submit);
         Assert.Equal(SubmissionStatus.Queued, queued.Status);
@@ -73,7 +73,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
         Assert.Equal("2", done.Results[0].Output!.ActualOutput);
         Assert.Equal("hello\n", done.Results[0].Output!.Stdout);
         Assert.Null(done.Results[1].Output);
-        Assert.DoesNotContain("42", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("96303246", json, StringComparison.Ordinal);
         Assert.All(_factory.Judge0.Runs, run => Assert.Equal(113, run.LanguageId));
         Assert.All(_factory.Judge0.Requests, request =>
             Assert.StartsWith(
