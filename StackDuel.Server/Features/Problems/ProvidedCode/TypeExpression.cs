@@ -17,20 +17,22 @@ internal abstract record TypeExpression
         };
     }
 
-    public bool ContainsCustomType =>
-        this switch
-        {
-            ListOf list => list.Item.ContainsCustomType,
-            Nullable nullable => nullable.Value.ContainsCustomType,
-            Custom => true,
-            _ => false,
-        };
+    public virtual bool ContainsCustomType => false;
 
     public sealed record Primitive(string Name) : TypeExpression;
 
-    public sealed record Custom(string Name) : TypeExpression;
+    public sealed record Custom(string Name) : TypeExpression
+    {
+        public override bool ContainsCustomType => true;
+    }
 
-    public sealed record ListOf(TypeExpression Item) : TypeExpression;
+    public sealed record ListOf(TypeExpression Item) : TypeExpression
+    {
+        public override bool ContainsCustomType => Item.ContainsCustomType;
+    }
 
-    public sealed record Nullable(TypeExpression Value) : TypeExpression;
+    public sealed record Nullable(TypeExpression Value) : TypeExpression
+    {
+        public override bool ContainsCustomType => Value.ContainsCustomType;
+    }
 }
