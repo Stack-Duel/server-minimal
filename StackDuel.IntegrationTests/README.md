@@ -65,9 +65,6 @@ per test: startup dominates the runtime.
 failing migration throws and fails the whole collection, so a broken script shows up here before it
 reaches an environment.
 
-Both groups are currently empty, so the database starts bare and the migration step is a no-op. It
-is wired up so that the first script to land is covered without touching this project.
-
 Seed groups (`dev`, `e2e`) are deliberately not applied. Tests should insert exactly the rows they
 assert on, so a change to sample data cannot break an unrelated test.
 

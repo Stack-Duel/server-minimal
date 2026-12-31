@@ -1,4 +1,4 @@
-namespace StackDuel.DbMigrator.Tests.Commands;
+namespace StackDuel.DbMigrator.Tests;
 
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class ConsoleTestCollection : ICollectionFixture<MigratorFixture>

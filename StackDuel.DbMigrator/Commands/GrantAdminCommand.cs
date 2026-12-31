@@ -1,7 +1,7 @@
 using System.CommandLine;
 using Npgsql;
+using PostgresMigrator;
 using Spectre.Console;
-using StackDuel.DbMigrator.Infrastructure;
 
 namespace StackDuel.DbMigrator.Commands;
 
@@ -10,21 +10,19 @@ internal static class GrantAdminCommand
     private const string ActorUsername = "cli:data";
     private const string Action = "user.groups.admin-granted";
 
-    public static Command Create()
+    public static Command Create(MigratorContext context)
     {
         Argument<string> username = new("username") { Description = "Username of an existing user." };
 
         Command command = new("grant-admin", "Add an existing user to the admin group.");
         command.Arguments.Add(username);
-        command.Options.Add(SharedOptions.Connection);
+        command.Options.Add(context.ConnectionOption);
 
         command.SetAction(
             async (parseResult, cancellationToken) =>
             {
                 string name = parseResult.GetRequiredValue(username);
-                string connectionString = ConnectionStringResolver.Resolve(
-                    parseResult.GetValue(SharedOptions.Connection)
-                );
+                string connectionString = context.ResolveConnectionString(parseResult);
 
                 await using NpgsqlConnection connection = new(connectionString);
                 await connection.OpenAsync(cancellationToken);
@@ -33,7 +31,7 @@ internal static class GrantAdminCommand
                 if (!userId.HasValue)
                 {
                     AnsiConsole.MarkupLine($"[red]No user found with username '{Markup.Escape(name)}'.[/]");
-                    return UpgradeRunner.Failure;
+                    return ExitCodes.Failure;
                 }
 
                 var groupId = await FindAdminGroupIdAsync(connection, cancellationToken);
@@ -45,7 +43,7 @@ internal static class GrantAdminCommand
                         Run migrate first so the reference data is in place.
                         """
                     );
-                    return UpgradeRunner.Failure;
+                    return ExitCodes.Failure;
                 }
 
                 await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -53,7 +51,7 @@ internal static class GrantAdminCommand
                 if (!await AddToGroupAsync(connection, userId.Value, groupId.Value, cancellationToken))
                 {
                     AnsiConsole.MarkupLine($"[grey]'{Markup.Escape(name)}' is already in the admin group.[/]");
-                    return UpgradeRunner.Success;
+                    return ExitCodes.Success;
                 }
 
                 await RecordAuditEntryAsync(connection, userId.Value, cancellationToken);
@@ -61,7 +59,7 @@ internal static class GrantAdminCommand
 
                 AnsiConsole.MarkupLine($"[green]Granted the admin group to '{Markup.Escape(name)}'.[/]");
 
-                return UpgradeRunner.Success;
+                return ExitCodes.Success;
             }
         );
 
