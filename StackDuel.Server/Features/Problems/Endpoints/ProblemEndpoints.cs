@@ -5,6 +5,7 @@ using Microsoft.OpenApi;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Domain.Enums;
 using StackDuel.Server.Features.Problems.Operations.GetProblemBySlug;
+using StackDuel.Server.Features.Problems.Operations.GetProblemSetup;
 using StackDuel.Server.Features.Problems.Operations.GetProblemsPageable;
 using StackDuel.Server.Platform.Pagination;
 using ProblemsPage = Ardalis.Result.Result<StackDuel.Server.Platform.Pagination.PageResult<StackDuel.Server.Features.Problems.Contracts.ProblemListItem>>;
@@ -44,6 +45,38 @@ public static class ProblemEndpoints
             .WithName("GetProblemBySlug")
             .WithSummary("Gets the current published version of a problem.")
             .Produces<ProblemDetail>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        problems
+            .MapGet("/{slug}/setups/{setupId:guid}", GetProblemSetup)
+            .AllowAnonymous()
+            .WithName("GetProblemSetup")
+            .WithSummary("Gets the starter code and sample tests of one problem setup.")
+            .WithDescription(
+                """
+                `testType` says how to read each test case:
+
+                - `Function`: `input` is the list of arguments and `expectedOutput` is the return value.
+                - `Class`: `input` has the constructor `arguments` and the `calls` to make, each with a `method` and its
+                  `arguments`. `expectedOutput` has one result per call, null for methods that return nothing.
+                - `Stdio`: `input` is the text sent to standard input and `expectedOutput` is the text to print.
+
+                Types in `signature` are `integer`, `decimal`, `boolean`, `string`, `void`, or the name of a custom type in
+                `types`. `[]` after a type means a list of it, and `?` means it can be null.
+
+                A custom type's `encoding` says how its values are written:
+
+                - `Properties`: an object with one property per field.
+                - `LinkedList`: the list of node values, from the head.
+                - `BinaryTree`: the node values level by level, with null for a missing child.
+                - `Graph`: `nodes` lists every object once and `root` is the index of the first. Fields that refer to the
+                  type itself hold indexes into `nodes`, so objects can be shared or form loops.
+
+                `providedCode` shows the custom types in the setup's language: their fields, constructor and method
+                signatures. Method bodies are never included.
+                """
+            )
+            .Produces<ProblemSetupDetail>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return endpoints;
@@ -98,6 +131,16 @@ public static class ProblemEndpoints
     )
     {
         return (await mediator.Send(new GetProblemBySlugQuery(slug), cancellationToken)).ToMinimalApiResult();
+    }
+
+    private static async Task<IResult> GetProblemSetup(
+        string slug,
+        Guid setupId,
+        IMediator mediator,
+        CancellationToken cancellationToken
+    )
+    {
+        return (await mediator.Send(new GetProblemSetupQuery(slug, setupId), cancellationToken)).ToMinimalApiResult();
     }
 
     private static ProblemSortOrder ParseSortOrder(string? orderBy, List<ValidationError> errors)

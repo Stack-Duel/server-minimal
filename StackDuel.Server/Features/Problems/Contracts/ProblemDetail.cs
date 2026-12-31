@@ -10,5 +10,6 @@ public sealed record ProblemDetail(
     int Difficulty,
     DifficultyTier DifficultyTier,
     int VersionNumber,
-    IReadOnlyList<string> Tags
+    IReadOnlyList<string> Tags,
+    IReadOnlyList<ProblemSetupSummary> Setups
 );

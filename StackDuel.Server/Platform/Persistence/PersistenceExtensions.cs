@@ -29,6 +29,7 @@ public static class PersistenceExtensions
         services.AddScoped<IAdvisoryLockService, AdvisoryLockService>();
 
         services.AddScoped<ProblemReadRepository>();
+        services.AddScoped<ProblemSetupReadRepository>();
 
         services.AddScoped<LanguageReadRepository>();
 

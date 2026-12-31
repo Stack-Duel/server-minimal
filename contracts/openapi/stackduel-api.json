@@ -822,6 +822,87 @@
         }
       }
     },
+    "/api/v1/problems/{slug}/setups/{setupId}": {
+      "get": {
+        "tags": [
+          "Problems"
+        ],
+        "summary": "Gets the starter code and sample tests of one problem setup.",
+        "description": "`testType` says how to read each test case:\n\n- `Function`: `input` is the list of arguments and `expectedOutput` is the return value.\n- `Class`: `input` has the constructor `arguments` and the `calls` to make, each with a `method` and its\n  `arguments`. `expectedOutput` has one result per call, null for methods that return nothing.\n- `Stdio`: `input` is the text sent to standard input and `expectedOutput` is the text to print.\n\nTypes in `signature` are `integer`, `decimal`, `boolean`, `string`, `void`, or the name of a custom type in\n`types`. `[]` after a type means a list of it, and `?` means it can be null.\n\nA custom type's `encoding` says how its values are written:\n\n- `Properties`: an object with one property per field.\n- `LinkedList`: the list of node values, from the head.\n- `BinaryTree`: the node values level by level, with null for a missing child.\n- `Graph`: `nodes` lists every object once and `root` is the index of the first. Fields that refer to the\n  type itself hold indexes into `nodes`, so objects can be shared or form loops.\n\n`providedCode` shows the custom types in the setup's language: their fields, constructor and method\nsignatures. Method bodies are never included.",
+        "operationId": "GetProblemSetup",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "setupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemSetupDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/languages": {
       "get": {
         "tags": [
@@ -879,6 +960,73 @@
   },
   "components": {
     "schemas": {
+      "CodeSignature": {
+        "required": [
+          "types",
+          "parameters",
+          "returnType",
+          "methods"
+        ],
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomType"
+            }
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypedName"
+            }
+          },
+          "returnType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "methods": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MethodSignature"
+            }
+          }
+        }
+      },
+      "CustomType": {
+        "required": [
+          "name",
+          "encoding",
+          "fields",
+          "methods"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "encoding": {
+            "$ref": "#/components/schemas/ValueEncoding"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypedName"
+            }
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MethodSignature"
+            }
+          }
+        }
+      },
       "DifficultyTier": {
         "enum": [
           "Beginner",
@@ -888,6 +1036,7 @@
           "Expert"
         ]
       },
+      "JsonElement": { },
       "LanguageDetail": {
         "required": [
           "slug",
@@ -921,6 +1070,28 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          }
+        }
+      },
+      "MethodSignature": {
+        "required": [
+          "name",
+          "parameters",
+          "returnType"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypedName"
+            }
+          },
+          "returnType": {
             "type": "string"
           }
         }
@@ -1035,7 +1206,8 @@
           "difficulty",
           "difficultyTier",
           "versionNumber",
-          "tags"
+          "tags",
+          "setups"
         ],
         "type": "object",
         "properties": {
@@ -1075,6 +1247,12 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "setups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemSetupSummary"
             }
           }
         }
@@ -1166,6 +1344,99 @@
           }
         }
       },
+      "ProblemSetupDetail": {
+        "required": [
+          "id",
+          "language",
+          "languageVersion",
+          "versionNumber",
+          "starterCode",
+          "testType",
+          "entryPoint",
+          "signature",
+          "providedCode",
+          "sampleTestCases"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language": {
+            "type": "string"
+          },
+          "languageVersion": {
+            "type": "string"
+          },
+          "versionNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "starterCode": {
+            "type": "string"
+          },
+          "testType": {
+            "$ref": "#/components/schemas/TestType"
+          },
+          "entryPoint": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signature": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CodeSignature"
+              }
+            ]
+          },
+          "providedCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sampleTestCases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SampleTestCase"
+            }
+          }
+        }
+      },
+      "ProblemSetupSummary": {
+        "required": [
+          "id",
+          "language",
+          "languageName",
+          "languageVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language": {
+            "type": "string"
+          },
+          "languageName": {
+            "type": "string"
+          },
+          "languageVersion": {
+            "type": "string"
+          }
+        }
+      },
       "PublicUserProfile": {
         "required": [
           "username",
@@ -1197,6 +1468,47 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "SampleTestCase": {
+        "required": [
+          "name",
+          "input",
+          "expectedOutput"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "input": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "expectedOutput": {
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        }
+      },
+      "TestType": {
+        "enum": [
+          "Function",
+          "Class",
+          "Stdio"
+        ]
+      },
+      "TypedName": {
+        "required": [
+          "name",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
           }
         }
       },
@@ -1282,6 +1594,14 @@
       },
       "ValidationSeverity": {
         "type": "integer"
+      },
+      "ValueEncoding": {
+        "enum": [
+          "Properties",
+          "LinkedList",
+          "BinaryTree",
+          "Graph"
+        ]
       }
     },
     "securitySchemes": {

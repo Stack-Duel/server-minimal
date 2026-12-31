@@ -95,6 +95,18 @@ internal static class ProblemDatabase
         return id;
     }
 
+    public static async Task PublishVersionAsync(
+        PostgresFixture postgres,
+        Guid problemId,
+        CancellationToken cancellationToken
+    )
+    {
+        await using NpgsqlConnection connection = new(postgres.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        await PublishVersionAsync(connection, problemId, new SeedProblemVersion(), null, cancellationToken);
+    }
+
     private static async Task PublishVersionAsync(
         NpgsqlConnection connection,
         Guid problemId,

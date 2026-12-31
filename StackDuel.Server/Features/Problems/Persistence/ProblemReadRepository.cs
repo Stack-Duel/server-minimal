@@ -22,6 +22,7 @@ internal sealed record ProblemRow(Guid Id, string Slug, string Title, int Diffic
 
 internal sealed record ProblemDetailRow(
     Guid Id,
+    Guid VersionId,
     string Slug,
     string Title,
     string Question,
@@ -111,7 +112,7 @@ internal sealed class ProblemReadRepository(IDbSession session)
 
         return await connection.QuerySingleOrDefaultAsync<ProblemDetailRow>(
             """
-            select p.id, p.slug, p.title, v.question, v.difficulty, v.version_number
+            select p.id, v.id as version_id, p.slug, p.title, v.question, v.difficulty, v.version_number
             from problems p
             join problem_versions v on v.problem_id = p.id and v.superseded_at is null
             where lower(p.slug) = lower(@slug)
