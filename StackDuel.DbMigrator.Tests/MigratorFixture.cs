@@ -1,7 +1,7 @@
 using Npgsql;
 using Testcontainers.PostgreSql;
 
-namespace StackDuel.DbMigrator.Tests.Commands;
+namespace StackDuel.DbMigrator.Tests;
 
 public sealed class MigratorFixture : IAsyncLifetime
 {
@@ -13,21 +13,17 @@ public sealed class MigratorFixture : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _container.DisposeAsync();
 
-    public string MissingDatabase() =>
-        new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
-        {
-            Database = $"test_{Guid.NewGuid():N}",
-            Pooling = false,
-        }.ConnectionString;
-
     public async Task<string> CreateDatabaseAsync()
     {
-        string connectionString = MissingDatabase();
-        string name = new NpgsqlConnectionStringBuilder(connectionString).Database!;
+        string name = $"test_{Guid.NewGuid():N}";
 
         await ExecuteAsync(_container.GetConnectionString(), $"create database {name}");
 
-        return connectionString;
+        return new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            Database = name,
+            Pooling = false,
+        }.ConnectionString;
     }
 
     public static async Task ExecuteAsync(string connectionString, string sql)
@@ -46,7 +42,4 @@ public sealed class MigratorFixture : IAsyncLifetime
 
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
     }
-
-    public static async Task<bool> TableExistsAsync(string connectionString, string table) =>
-        await ScalarAsync(connectionString, $"select to_regclass('public.{table}') is not null") is true;
 }

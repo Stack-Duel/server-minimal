@@ -1,8 +1,10 @@
 # StackDuel.DbMigrator
 
 Native AOT console app that owns the database schema, the reference data the application cannot
-start without, and the throwaway data a developer or a Playwright run needs. Built on DbUp against
-Postgres.
+start without, and the throwaway data a developer or a Playwright run needs.
+
+The commands come from [postgres-migrator](https://github.com/admclamb/postgres-migrator). This project
+holds the SQL scripts and `grant-admin`.
 
 `deploy.yml` publishes it as a standalone binary and runs `migrate` before rolling the Container
 App onto a new image.
@@ -20,7 +22,7 @@ none is set:
 dotnet user-secrets --project StackDuel.DbMigrator set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=stackduel;Username=postgres;Password=postgres"
 ```
 
-A connection string with no password gets one from Entra via `EntraAccessToken`, which is how the
+A connection string with no password gets one from Entra, which is how the
 deploy authenticates to Azure Postgres. Supplying a password locally skips that path entirely.
 
 ## Commands

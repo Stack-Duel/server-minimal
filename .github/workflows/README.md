@@ -103,9 +103,3 @@ on:
       - release/**
   workflow_dispatch:
 ```
-
-## Current state
-
-`dotnet build` fails until `StackDuel.DbMigrator` has an entry point. Porting `StackDuel.Data`
-from the full server repo turns the pipeline green. The migrate step expects the CLI to accept
-a `migrate` subcommand and to read `ConnectionStrings__DefaultConnection`.

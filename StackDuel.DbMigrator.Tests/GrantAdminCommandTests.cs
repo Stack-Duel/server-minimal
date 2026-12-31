@@ -1,7 +1,6 @@
-using StackDuel.DbMigrator.Commands;
-using StackDuel.DbMigrator.Infrastructure;
+using PostgresMigrator;
 
-namespace StackDuel.DbMigrator.Tests.Commands;
+namespace StackDuel.DbMigrator.Tests;
 
 [Collection(ConsoleTestCollection.Name)]
 public sealed class GrantAdminCommandTests(MigratorFixture postgres) : IDisposable
@@ -29,7 +28,7 @@ public sealed class GrantAdminCommandTests(MigratorFixture postgres) : IDisposab
 
         int exitCode = await RunAsync(database, "dylan");
 
-        Assert.Equal(UpgradeRunner.Success, exitCode);
+        Assert.Equal(ExitCodes.Success, exitCode);
         Assert.Equal("admin", await MigratorFixture.ScalarAsync(database, UserGroups));
         Assert.Equal(
             "cli:data user.groups.admin-granted dylan",
@@ -45,7 +44,7 @@ public sealed class GrantAdminCommandTests(MigratorFixture postgres) : IDisposab
 
         int exitCode = await RunAsync(database, "dylan");
 
-        Assert.Equal(UpgradeRunner.Success, exitCode);
+        Assert.Equal(ExitCodes.Success, exitCode);
         Assert.Contains("already in the admin group", _console.Output, StringComparison.Ordinal);
         Assert.Equal(1L, await MigratorFixture.ScalarAsync(database, "select count(*) from audit_log_entries"));
     }
@@ -58,7 +57,7 @@ public sealed class GrantAdminCommandTests(MigratorFixture postgres) : IDisposab
 
         int exitCode = await RunAsync(database, "dylan");
 
-        Assert.Equal(UpgradeRunner.Failure, exitCode);
+        Assert.Equal(ExitCodes.Failure, exitCode);
         Assert.Contains("The 'admin' group does not exist.", _console.Output, StringComparison.Ordinal);
     }
 
@@ -69,19 +68,19 @@ public sealed class GrantAdminCommandTests(MigratorFixture postgres) : IDisposab
 
         int exitCode = await RunAsync(database, "nobody");
 
-        Assert.Equal(UpgradeRunner.Failure, exitCode);
+        Assert.Equal(ExitCodes.Failure, exitCode);
         Assert.Contains("No user found with username 'nobody'.", _console.Output, StringComparison.Ordinal);
     }
 
     public void Dispose() => _console.Dispose();
 
     private static Task<int> RunAsync(string database, string username) =>
-        ConsoleScope.RunAsync(GrantAdminCommand.Create(), username, "--connection", database);
+        ConsoleScope.RunAsync("grant-admin", username, "--connection", database);
 
     private async Task<string> MigratedDatabaseAsync()
     {
         string database = await postgres.CreateDatabaseAsync();
-        await ConsoleScope.RunAsync(MigrateCommand.Create(), "--connection", database);
+        await ConsoleScope.RunAsync("migrate", "--connection", database);
         await MigratorFixture.ExecuteAsync(
             database,
             "insert into users (id, sub, username) values (gen_random_uuid(), 'auth0|dylan', 'dylan')"

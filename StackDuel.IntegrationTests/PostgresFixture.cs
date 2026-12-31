@@ -1,4 +1,5 @@
-using StackDuel.DbMigrator.Migrations;
+using PostgresMigrator.Migrations;
+using StackDuel.DbMigrator;
 using Testcontainers.PostgreSql;
 
 namespace StackDuel.IntegrationTests;
@@ -25,7 +26,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     {
         DatabaseUpgrader upgrader = new(ConnectionString, new SilentUpgradeLog());
 
-        foreach (var group in ScriptGroups.All)
+        foreach (var group in StackDuelMigrator.Scripts.Migrated)
         {
             var result = upgrader.Upgrade(group);
 
