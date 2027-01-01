@@ -1,3 +1,16 @@
+create function have_distinct_names(elements jsonb) returns boolean
+language sql
+immutable
+return case
+    when jsonb_typeof(elements) is distinct from 'array' then false
+    else not exists (
+        select 1
+        from jsonb_array_elements(elements) as element
+        group by lower(replace(element ->> 'name', '_', ''))
+        having count(*) > 1
+    )
+end;
+
 create function is_name_and_type(element jsonb) returns boolean
 language sql
 immutable
@@ -17,7 +30,7 @@ return case
         select 1
         from jsonb_array_elements(elements) as element
         where not is_name_and_type(element)
-    )
+    ) and have_distinct_names(elements)
 end;
 
 create function is_method_signature(element jsonb) returns boolean
@@ -40,7 +53,7 @@ return case
         select 1
         from jsonb_array_elements(elements) as element
         where not is_method_signature(element)
-    )
+    ) and have_distinct_names(elements)
 end;
 
 create function is_method_call(element jsonb) returns boolean
@@ -69,7 +82,8 @@ alter table custom_types
     drop constraint custom_types_fields_check,
     drop constraint custom_types_methods_check,
     add constraint custom_types_fields_check check (are_names_and_types(fields)),
-    add constraint custom_types_methods_check check (are_method_signatures(methods));
+    add constraint custom_types_methods_check check (are_method_signatures(methods)),
+    add constraint custom_types_names_check check (have_distinct_names(fields || methods));
 
 alter table code_signatures
     drop constraint code_signatures_check,

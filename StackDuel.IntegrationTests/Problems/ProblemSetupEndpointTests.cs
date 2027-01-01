@@ -319,6 +319,41 @@ public sealed class ProblemSetupEndpointTests(PostgresFixture postgres) : IDispo
         await AssertMalformedAsync(Starter with { TestType = testType, Signature = signature });
 
     [Theory]
+    [InlineData("""[{"name": "nodeID", "type": "integer"}, {"name": "nodeId", "type": "integer"}]""", "[]")]
+    [InlineData("""[{"name": "node_id", "type": "integer"}, {"name": "nodeId", "type": "integer"}]""", "[]")]
+    [InlineData("""[{"name": "size", "type": "integer"}, {"name": "size", "type": "integer"}]""", "[]")]
+    [InlineData(
+        "[]",
+        """[{"name": "parseURL", "parameters": [], "returnType": "integer"}, {"name": "parseUrl", "parameters": [], "returnType": "integer"}]"""
+    )]
+    [InlineData(
+        "[]",
+        """[{"name": "find", "parameters": [{"name": "nodeID", "type": "integer"}, {"name": "nodeId", "type": "integer"}], "returnType": "integer"}]"""
+    )]
+    [InlineData(
+        """[{"name": "size", "type": "integer"}]""",
+        """[{"name": "size", "parameters": [], "returnType": "integer"}]"""
+    )]
+    public async Task RefusesCustomTypesWithNamesThatCollide(string fields, string methods) =>
+        await AssertMalformedAsync(Starter with { Types = [new("Shape", "Properties", fields, methods)] });
+
+    [Theory]
+    [InlineData(
+        "function",
+        """{"parameters": [{"name": "nodeID", "type": "integer"}, {"name": "nodeId", "type": "integer"}], "returnType": "integer"}"""
+    )]
+    [InlineData(
+        "class",
+        """{"parameters": [{"name": "nodeID", "type": "integer"}, {"name": "nodeId", "type": "integer"}], "methods": []}"""
+    )]
+    [InlineData(
+        "class",
+        """{"parameters": [], "methods": [{"name": "parseURL", "parameters": [], "returnType": "integer"}, {"name": "parseUrl", "parameters": [], "returnType": "integer"}]}"""
+    )]
+    public async Task RefusesSignaturesWithNamesThatCollide(string testType, string signature) =>
+        await AssertMalformedAsync(Starter with { TestType = testType, Signature = signature });
+
+    [Theory]
     [InlineData("[1]")]
     [InlineData("[null]")]
     [InlineData("""[{"method": "add"}]""")]
