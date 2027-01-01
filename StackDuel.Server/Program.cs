@@ -3,6 +3,7 @@ using Ardalis.Result;
 using FluentValidation;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.OpenApi;
 using StackDuel.Kernel.Messaging;
 using StackDuel.Server.Behaviors;
@@ -15,6 +16,7 @@ using StackDuel.Server.Features.Problems.Operations.GetProblemsPageable;
 using StackDuel.Server.Features.Submissions.Contracts;
 using StackDuel.Server.Features.Submissions.Endpoints;
 using StackDuel.Server.Features.Submissions.Operations.CreateSubmission;
+using StackDuel.Server.Features.Submissions.Realtime;
 using StackDuel.Server.Features.Users;
 using StackDuel.Server.Features.Users.Contracts;
 using StackDuel.Server.Features.Users.Endpoints;
@@ -41,6 +43,11 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
     resolvers.Insert(0, SubmissionJsonContext.Default);
 });
 
+builder
+    .Services.AddSignalR()
+    .AddJsonProtocol(static options =>
+        options.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, SubmissionJsonContext.Default)
+    );
 builder.Services.AddAuth0();
 builder.Services.AddPersistence();
 builder.Services.AddMessaging(builder.Configuration);
@@ -186,5 +193,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapApiGroup().MapUserEndpoints().MapProblemEndpoints().MapLanguageEndpoints().MapSubmissionEndpoints();
+app.MapHub<LiveHub>(LiveHub.Path, static options =>
+    {
+        options.Transports = HttpTransportType.WebSockets;
+        options.CloseOnAuthenticationExpiration = true;
+    })
+    .RequireRateLimiting(SubmissionEndpoints.ReadPolicy);
 
 await app.RunAsync();

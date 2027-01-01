@@ -1,12 +1,17 @@
 using System.Net;
 using System.Text.Json;
+using System.Threading.Channels;
 using Dapper;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR.Client;
 using Npgsql;
 using StackDuel.IntegrationTests.Problems;
 using StackDuel.Server.Features.Execution.Processing;
 using StackDuel.Server.Features.Submissions.Contracts;
 using StackDuel.Server.Features.Submissions.Domain.Enums;
 using StackDuel.Server.Features.Submissions.Messages;
+using StackDuel.Server.Features.Submissions.Realtime;
 using StackDuel.Server.Features.Users.Contracts;
 
 namespace StackDuel.IntegrationTests.Submissions;
@@ -368,6 +373,48 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
         Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(stranger, setup, SubmissionKind.Run)).StatusCode);
     }
 
+    [Theory]
+    [InlineData(true, SubmissionStatus.Accepted)]
+    [InlineData(false, SubmissionStatus.Failed)]
+    public async Task WatchingASubmission_ReportsWhenItStartsAndHowItEnds(bool engineWorks, SubmissionStatus expected)
+    {
+        Guid setup = await PublishAsync(Doubler);
+        _factory.Judge0.Run = run => Returns(run, "2");
+        if (!engineWorks)
+            _factory.Judge0.Failures.Enqueue(HttpStatusCode.Unauthorized);
+
+        SubmissionDetail watched = await CreateAsync(setup, SubmissionKind.Run);
+        await using HubConnection connection = await ConnectAsync(_sub);
+        var changes = Channel.CreateUnbounded<SubmissionChange>();
+        connection.On<SubmissionChange>(SubmissionNotifier.SubmissionChanged, change =>
+            changes.Writer.TryWrite(change)
+        );
+        await connection.InvokeAsync(nameof(LiveHub.WatchSubmission), watched.Id, Token);
+        await CreateAsync(setup, SubmissionKind.Run);
+        await ProcessAsync();
+
+        Assert.Equal(new SubmissionChange(watched.Id, SubmissionStatus.Running), await NextAsync());
+        Assert.Equal(new SubmissionChange(watched.Id, expected), await NextAsync());
+        Assert.Equal(expected, (await ReadAsync(watched.Id)).Detail.Status);
+        Assert.False(changes.Reader.TryRead(out _));
+
+        async Task<SubmissionChange> NextAsync() =>
+            await changes.Reader.ReadAsync(Token).AsTask().WaitAsync(TimeSpan.FromSeconds(10), Token);
+    }
+
+    [Fact]
+    public async Task OnlyTheOwnerCanWatchASubmission()
+    {
+        Guid setup = await PublishAsync(Doubler);
+        SubmissionDetail submission = await CreateAsync(setup, SubmissionKind.Run);
+        await using HubConnection stranger = await ConnectAsync("auth0|stranger");
+
+        await Assert.ThrowsAsync<HubException>(() =>
+            stranger.InvokeAsync(nameof(LiveHub.WatchSubmission), submission.Id, Token)
+        );
+        await Assert.ThrowsAnyAsync<Exception>(() => ConnectAsync(null));
+    }
+
     [Fact]
     public async Task NeedsThePermissionToSubmit()
     {
@@ -404,6 +451,28 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
             setup,
             Token
         );
+    }
+
+    private async Task<HubConnection> ConnectAsync(string? sub)
+    {
+        HubConnection connection = new HubConnectionBuilder()
+            .WithUrl(new Uri(_factory.Server.BaseAddress, LiveHub.Path), HttpTransportType.WebSockets, options =>
+            {
+                options.SkipNegotiation = true;
+                options.WebSocketFactory = async (context, cancellationToken) =>
+                {
+                    var client = _factory.Server.CreateWebSocketClient();
+                    if (sub is not null)
+                        client.ConfigureRequest = request =>
+                            request.Headers.Authorization = $"{TestAuthenticationHandler.SchemeName} {sub}";
+
+                    return await client.ConnectAsync(context.Uri, cancellationToken);
+                };
+            })
+            .Build();
+
+        await connection.StartAsync(Token);
+        return connection;
     }
 
     private static Task<HttpResponseMessage> PostAsync(

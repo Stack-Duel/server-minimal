@@ -6,7 +6,9 @@ using StackDuel.Server.Features.Execution.Persistence;
 using StackDuel.Server.Features.Execution.Programs;
 using StackDuel.Server.Features.Execution.Steps;
 using StackDuel.Server.Features.Submissions.Domain.Entities;
+using StackDuel.Server.Features.Submissions.Domain.Enums;
 using StackDuel.Server.Features.Submissions.Persistence;
+using StackDuel.Server.Features.Submissions.Realtime;
 
 namespace StackDuel.Server.Features.Execution.Processing;
 
@@ -17,6 +19,7 @@ internal sealed partial class ExecutionProcessor(
     IEnumerable<IStepHandler> handlers,
     IUnitOfWork unitOfWork,
     IDomainEventDispatcher domainEvents,
+    SubmissionNotifier notifier,
     ILogger<ExecutionProcessor> logger
 )
 {
@@ -52,10 +55,14 @@ internal sealed partial class ExecutionProcessor(
             return;
         }
 
+        bool isFirstStep = submission.Status == SubmissionStatus.Queued;
         submission.Start();
 
         if (!await BeginAsync(job, submission, cancellationToken))
             return;
+
+        if (isFirstStep)
+            await notifier.NotifyAsync(submission);
 
         ExecutionStep step = job.CurrentStep!;
         StepResult result = await RunAsync(job, submission, step, cancellationToken);
@@ -144,6 +151,9 @@ internal sealed partial class ExecutionProcessor(
         await submissions.UpdateAsync(submission, cancellationToken);
         await domainEvents.DispatchAsync(submission.PopDomainEvents(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        if (submission.IsFinished)
+            await notifier.NotifyAsync(submission);
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Step {Step} of submission {SubmissionId} ended as {Result}.")]

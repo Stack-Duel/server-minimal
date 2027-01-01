@@ -76,11 +76,11 @@ internal static class ProblemDatabase
         );
 
         foreach (SeedProblemVersion version in problem.Versions)
-            await PublishVersionAsync(connection, id, version, problem.PublishedAt, cancellationToken);
+            await PublishVersionAsync(connection, id, version, problem.PublishedAt);
 
         foreach (string tag in problem.Tags)
         {
-            Guid tagId = await EnsureTagAsync(connection, tag, cancellationToken);
+            Guid tagId = await EnsureTagAsync(connection, tag);
 
             await connection.ExecuteAsync(
                 """
@@ -104,15 +104,14 @@ internal static class ProblemDatabase
         await using NpgsqlConnection connection = new(postgres.ConnectionString);
         await connection.OpenAsync(cancellationToken);
 
-        await PublishVersionAsync(connection, problemId, new SeedProblemVersion(), null, cancellationToken);
+        await PublishVersionAsync(connection, problemId, new SeedProblemVersion(), null);
     }
 
     private static async Task PublishVersionAsync(
         NpgsqlConnection connection,
         Guid problemId,
         SeedProblemVersion version,
-        DateTime? publishedAt,
-        CancellationToken cancellationToken
+        DateTime? publishedAt
     )
     {
         Guid versionId = Guid.CreateVersion7();
@@ -214,14 +213,10 @@ internal static class ProblemDatabase
         await using NpgsqlConnection connection = new(postgres.ConnectionString);
         await connection.OpenAsync(cancellationToken);
 
-        return await EnsureTagAsync(connection, name, cancellationToken);
+        return await EnsureTagAsync(connection, name);
     }
 
-    private static async Task<Guid> EnsureTagAsync(
-        NpgsqlConnection connection,
-        string name,
-        CancellationToken cancellationToken
-    )
+    private static async Task<Guid> EnsureTagAsync(NpgsqlConnection connection, string name)
     {
         Guid? existing = await connection.QuerySingleOrDefaultAsync<Guid?>(
             """

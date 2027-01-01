@@ -30,6 +30,16 @@ public static class Auth0AuthenticationExtensions
                         NameClaimType = "sub",
                     };
                     options.MapInboundClaims = false;
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnMessageReceived = static context =>
+                        {
+                            if (context.Request.Path.StartsWithSegments("/hubs"))
+                                context.Token = context.Request.Query["access_token"];
+
+                            return Task.CompletedTask;
+                        },
+                    };
                 }
             );
 

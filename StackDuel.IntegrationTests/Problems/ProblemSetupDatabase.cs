@@ -301,9 +301,23 @@ internal static class ProblemSetupDatabase
             insert into language_versions (language_id, version, is_active)
             values (@languageId, @version, false)
             on conflict (language_id, version) do update
-            set is_active = false
+            set is_active = false;
+
+            insert into execution_runtimes (
+                engine, language_id, language_version, engine_runtime, cpu_time_limit_ms, memory_limit_kb
+            )
+            values ('judge0', @languageId, @version, '1', 5000, 256000)
+            on conflict do nothing
             """,
             new { languageId, version }
         );
+    }
+
+    public static async Task ExecuteAsync(PostgresFixture postgres, string sql, CancellationToken cancellationToken)
+    {
+        await using NpgsqlConnection connection = new(postgres.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using NpgsqlCommand command = new(sql, connection);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

@@ -15,7 +15,7 @@ public sealed class DomainEventDispatcherTests
         var sutProvider = new SutProvider<DomainEventDispatcher>().Create();
         var publisher = sutProvider.GetDependency<IPublisher>();
         IDomainEvent first = new UserCreatedDomainEvent(Guid.NewGuid());
-        IDomainEvent second = new UserAccessContextChangedDomainEvent("auth0|user-1");
+        IDomainEvent second = new UserCreatedDomainEvent(Guid.NewGuid());
         var cancellationToken = TestContext.Current.CancellationToken;
 
         await sutProvider.Sut.DispatchAsync([first, second], cancellationToken);

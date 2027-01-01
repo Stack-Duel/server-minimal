@@ -4,6 +4,7 @@ using StackDuel.Server.Features.Execution.Engines.Judge0;
 using StackDuel.Server.Features.Execution.Persistence;
 using StackDuel.Server.Features.Execution.Processing;
 using StackDuel.Server.Features.Execution.Steps;
+using StackDuel.Server.Features.Submissions.Realtime;
 
 namespace StackDuel.Server.Features.Execution;
 
@@ -17,6 +18,7 @@ public static class ExecutionExtensions
         services.AddSingleton<IExecutionEngine, Judge0Engine>();
         services.AddSingleton<ExecutionEngineRegistry>();
         services.AddSingleton<SubmissionMessageHandler>();
+        services.AddSingleton<SubmissionNotifier>();
 
         services.AddScoped<ExecutionSetupRepository>();
         services.AddScoped<SubmissionJobRepository>();
