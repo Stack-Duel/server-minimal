@@ -38,6 +38,10 @@ public sealed record SubmissionTestOutput(
     string? Stderr
 );
 
+public sealed record SubmissionChange(Guid SubmissionId, SubmissionStatus Status);
+
 [JsonSerializable(typeof(CreateSubmissionRequest))]
 [JsonSerializable(typeof(SubmissionDetail))]
+[JsonSerializable(typeof(SubmissionChange))]
+[JsonSerializable(typeof(Guid))]
 internal sealed partial class SubmissionJsonContext : JsonSerializerContext;

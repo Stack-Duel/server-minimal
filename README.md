@@ -110,6 +110,17 @@ RabbitMQ holds it in a queue per delay that passes it on when the time is up.
 
 `Execution:Concurrency` is the number of messages handled at once per queue on each replica.
 
+### Live updates
+
+After submitting, connect to `/hubs/submissions` over WebSockets and call `Watch` with the submission's id.
+`SubmissionChanged` is then sent with the new `status` when the submission starts running and when it
+finishes. Read the submission again to get its results. Pass the access token as `access_token` in the
+address, because browsers cannot set headers on a WebSocket.
+
+Messages are sent after the change is saved and are not repeated, so clients should also check now and
+then. They only reach connections on the replica that runs the job. More than one replica needs a
+backplane.
+
 ### Judge0
 
 Nothing can be run until an engine is configured:
