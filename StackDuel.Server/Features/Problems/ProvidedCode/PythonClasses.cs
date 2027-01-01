@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
+
 namespace StackDuel.Server.Features.Problems.ProvidedCode;
 
-internal static class PythonClasses
+internal static partial class PythonClasses
 {
     public static string Write(IReadOnlyList<ProvidedClass> classes) => string.Join("\n\n", classes.Select(Write));
 
@@ -13,7 +15,9 @@ internal static class PythonClasses
             $"        self.{SnakeCase(field.Name)} = {SnakeCase(field.Name)}\n"
         );
 
-        return $"class {type.Name}:\n    def __init__(self{string.Concat(parameters)}):\n{string.Concat(assignments)}{string.Concat(type.Methods.Select(Write))}";
+        string body = type.Fields.Count == 0 ? "        pass\n" : string.Concat(assignments);
+
+        return $"class {type.Name}:\n    def __init__(self{string.Concat(parameters)}):\n{body}{string.Concat(type.Methods.Select(Write))}";
     }
 
     private static string Write(ProvidedMethod method)
@@ -25,10 +29,10 @@ internal static class PythonClasses
         return $"\n    def {SnakeCase(method.Name)}(self{string.Concat(parameters)}) -> {Annotation(method.ReturnType)}: ...\n";
     }
 
-    private static string SnakeCase(string name) =>
-        string.Concat(
-            name.Select(letter => char.IsAsciiLetterUpper(letter) ? $"_{char.ToLowerInvariant(letter)}" : $"{letter}")
-        );
+    private static string SnakeCase(string name) => WordStart().Replace(name, "_").ToLowerInvariant();
+
+    [GeneratedRegex("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")]
+    private static partial Regex WordStart();
 
     private static string Annotation(TypeExpression type) =>
         type.ContainsCustomType ? $"\"{NameOf(type)}\"" : NameOf(type);

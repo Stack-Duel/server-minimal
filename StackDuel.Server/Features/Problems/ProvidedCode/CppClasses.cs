@@ -18,11 +18,13 @@ internal static class CppClasses
         );
         var initializers = type.Fields.Select(field => $"{field.Name}({field.Name})");
 
+        string initializerList = type.Fields.Count == 0 ? " " : $"\n        : {string.Join(", ", initializers)} ";
+
         var methods = type.Methods.Select(method =>
             $"\n    {NameOf(method.ReturnType)} {method.Name}({string.Join(", ", method.Parameters.Select(parameter => $"{NameOf(parameter.Type)} {parameter.Name}"))});\n"
         );
 
-        return $"struct {type.Name} {{\n{string.Concat(fields)}\n    {type.Name}({string.Join(", ", parameters)})\n        : {string.Join(", ", initializers)} {{}}\n{string.Concat(methods)}}};\n";
+        return $"struct {type.Name} {{\n{string.Concat(fields)}\n    {type.Name}({string.Join(", ", parameters)}){initializerList}{{}}\n{string.Concat(methods)}}};\n";
     }
 
     public static string NameOf(TypeExpression type) =>
