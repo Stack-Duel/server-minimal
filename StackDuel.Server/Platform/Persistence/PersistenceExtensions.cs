@@ -36,6 +36,7 @@ public static class PersistenceExtensions
 
         services.AddScoped<SubmissionRepository>();
         services.AddScoped<SubmissionReadRepository>();
+        services.AddScoped<SubmissionHistoryRepository>();
 
         services.AddScoped<UserReadRepository>();
         services.AddScoped<UserLanguageRepository>();

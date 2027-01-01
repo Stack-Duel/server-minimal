@@ -111,7 +111,7 @@ builder.Services.AddRateLimiter(options =>
         context.HttpContext.Response.Headers.RetryAfter = "60";
         return ValueTask.CompletedTask;
     };
-    AddPerMinutePolicy("api", 60);
+    AddPerMinutePolicy("api", int.TryParse(builder.Configuration["RateLimits:Api"], out int apiLimit) ? apiLimit : 60);
     AddPerMinutePolicy(SubmissionEndpoints.CreatePolicy, 20);
     AddPerMinutePolicy(SubmissionEndpoints.ReadPolicy, 180);
 

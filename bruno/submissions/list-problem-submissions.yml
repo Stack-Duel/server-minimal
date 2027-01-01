@@ -1,0 +1,12 @@
+info:
+  name: List problem submissions
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}{{apiV1}}/problems/hello-world/submissions?mine=false&oldestFirst=false"
+  auth: inherit
+  headers:
+    - name: Accept
+      value: application/json

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using StackDuel.Server.Features.Submissions.Domain.Enums;
+using StackDuel.Server.Platform.Pagination;
 
 namespace StackDuel.Server.Features.Submissions.Contracts;
 
@@ -43,5 +44,8 @@ public sealed record SubmissionChange(Guid SubmissionId, SubmissionStatus Status
 [JsonSerializable(typeof(CreateSubmissionRequest))]
 [JsonSerializable(typeof(SubmissionDetail))]
 [JsonSerializable(typeof(SubmissionChange))]
+[JsonSerializable(typeof(PageResult<ProblemSubmission>))]
+[JsonSerializable(typeof(PageResult<PlayerSubmission>))]
+[JsonSerializable(typeof(IReadOnlyList<SubmissionDay>))]
 [JsonSerializable(typeof(Guid))]
 internal sealed partial class SubmissionJsonContext : JsonSerializerContext;
