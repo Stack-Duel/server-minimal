@@ -27,7 +27,7 @@ internal static class CppClasses
         return $"struct {type.Name} {{\n{string.Concat(fields)}\n    {type.Name}({string.Join(", ", parameters)}){initializerList}{{}}\n{string.Concat(methods)}}};\n";
     }
 
-    private static string NameOf(TypeExpression type) =>
+    public static string NameOf(TypeExpression type) =>
         type switch
         {
             TypeExpression.Primitive { Name: "integer" } => "int",

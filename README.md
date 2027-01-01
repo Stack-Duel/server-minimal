@@ -25,11 +25,12 @@ dotnet restore Server.slnx
 dotnet build Server.slnx
 ```
 
-Point the migrator at a local database, bring the schema up, then run the API:
+Point the migrator at a local database, bring the schema up, start RabbitMQ, then run the API:
 
 ```bash
 dotnet user-secrets --project StackDuel.DbMigrator set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=stackduel;Username=postgres;Password=postgres"
 dotnet run --project StackDuel.DbMigrator -- migrate --create-database
+docker compose up -d sd-rabbitmq
 dotnet run --project StackDuel.Server
 ```
 
@@ -68,6 +69,69 @@ Commands, queries, domain events, and result contracts live in `StackDuel.Kernel
 generates message dispatch and handler registrations at compile time for Native AOT. Handlers
 return typed result values, which the HTTP layer maps to standard responses.
 
+## Running submissions
+
+`POST /problems/{slug}/setups/{setupId}/submissions` stores the code and publishes a message. A consumer
+in the API receives it and moves the submission's job through the steps of its pipeline:
+
+| Step       | What it does                                                                   |
+| ---------- | ------------------------------------------------------------------------------ |
+| `submit`   | Wraps the code so it can be called, and sends one run per test to the engine.  |
+| `collect`  | Reads the results, checking again until every run has finished.                |
+| `evaluate` | Compares the results with the expected output and finishes the submission.     |
+
+Pipelines, their steps, attempts, timeouts and delays are rows in `execution_pipelines` and
+`execution_pipeline_steps`. Each try is recorded in `submission_job_attempts`. Checking a run that is
+still going does not use up an attempt.
+
+Expected output is never sent to the engine.
+
+### Messages
+
+| Queue                         | Published when                                                          |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `submission-created`          | A submission is about to be saved.                                      |
+| `submission-job-continuation` | A step has to wait, or an error means the job should be tried again.    |
+
+`MessageBus:Transport` picks the broker: `RabbitMQ` in development, `AzureServiceBus` everywhere else. Start
+the local one with `docker compose up -d sd-rabbitmq`. Its management page is at http://localhost:15672,
+with `guest` as the user name and password.
+
+No scheduled sweep looks for lost jobs, because a message always exists for unfinished work:
+
+- The first message is published before the submission is committed. If publishing fails, nothing is saved.
+  If the message arrives before the commit, it is tried again.
+- The next message is published before the current one is acknowledged. If the API stops, the broker
+  delivers the current one again, and the job continues once the old claim runs out.
+- Messages can arrive twice. Claims in `submission_jobs` make sure that a step runs in one place at a time.
+
+`IMessageBus.PublishAsync` takes a delay of any length up to 24 days. Service Bus schedules the message;
+RabbitMQ holds it in a queue per delay that passes it on when the time is up.
+
+`Execution:Concurrency` is the number of messages handled at once per queue on each replica.
+
+### Judge0
+
+Nothing can be run until an engine is configured:
+
+```bash
+dotnet user-secrets --project StackDuel.Server set "Execution:Judge0:BaseUrl" "https://your-judge0-host"
+dotnet user-secrets --project StackDuel.Server set "Execution:Judge0:ApiKey" "your-key"
+```
+
+The key is sent as `X-Auth-Token`. For Judge0 on RapidAPI, also set `Execution:Judge0:RapidApiHost`, and
+the key is sent the way RapidAPI expects.
+
+`execution_runtimes` maps each language version to a Judge0 language id. A version without a row there
+cannot be submitted. The ids are for Judge0 CE; other installations may number them differently.
+
+### Adding an engine
+
+1. Implement `IExecutionEngine` and register it in `ExecutionExtensions`.
+2. Add a pipeline for it in `ExecutionPipelines.sql` and its versions in `Runtimes.sql`.
+
+When several engines can run a version, the pipeline with the lowest `priority` is used.
+
 ## Testing
 
 ```bash
@@ -79,7 +143,8 @@ rather than VSTest, selected by `global.json`. Each test project is its own exec
 `./StackDuel.Kernel.Tests/bin/Release/net11.0/StackDuel.Kernel.Tests` runs that suite directly with no
 SDK involvement.
 
-Unit tests need nothing beyond the SDK. Integration tests need Docker.
+Unit tests need the SDK, plus Node, Python, a JDK and g++ to run the generated programs. Locally, tests for
+a missing one are skipped. Integration tests need Docker.
 
 Writing a test with auto-mocked dependencies is covered in
 [StackDuel.TestCommon](StackDuel.TestCommon/README.md). Container and

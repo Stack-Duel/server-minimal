@@ -7,6 +7,9 @@ Postgres-backed tests require Docker. `PostgresFixture` starts a `postgres:18-al
 through Testcontainers. The isolated profile API tests need no database. Unit tests have no
 container requirement, which is why they live in separate projects.
 
+`RabbitMqTests` also starts a RabbitMQ container. Other tests use `FakeMessageBus`, which delivers messages
+only when a test asks for it.
+
 ## Running
 
 ```bash

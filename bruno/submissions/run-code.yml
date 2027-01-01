@@ -1,0 +1,19 @@
+info:
+  name: Run code against the sample tests
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}{{apiV1}}/problems/hello-world/setups/{{setupId}}/submissions"
+  auth: inherit
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "kind": "Run",
+        "sourceCode": "def hello_world() -> str:\n    return \"Hello, World!\"\n"
+      }
