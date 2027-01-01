@@ -39,6 +39,12 @@ internal sealed class ProblemSetupReadRepository(IDbSession session)
                 on lv.language_id = s.language_id and lv.version = s.language_version and lv.is_active
             where s.problem_version_id = @problemVersionId
               and s.superseded_at is null
+              and exists (
+                  select 1
+                  from execution_runtimes r
+                  join execution_pipelines p on p.engine = r.engine and p.is_active
+                  where r.language_id = s.language_id and r.language_version = s.language_version
+              )
             order by l.name, string_to_array(s.language_version, '.')::int[] desc
             """,
             new { problemVersionId },

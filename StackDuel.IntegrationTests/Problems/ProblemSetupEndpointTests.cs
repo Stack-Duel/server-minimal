@@ -261,8 +261,8 @@ public sealed class ProblemSetupEndpointTests(PostgresFixture postgres) : IDispo
     public async Task ListsTheNewestSetup_AndKeepsTheOldOneUnchanged()
     {
         Guid problem = await InsertProblemAsync("Setup Changed");
-        Guid original = await PublishAsync(problem, "3.15", Starter);
-        Guid changed = await PublishAsync(problem, "3.15", Starter with { StarterCode = "changed" });
+        Guid original = await PublishAsync(problem, "3.14", Starter);
+        Guid changed = await PublishAsync(problem, "3.14", Starter with { StarterCode = "changed" });
         using var client = _factory.AnonymousClient();
 
         var detail = await client.GetFromJsonAsync<ProblemDetail>("/api/v1/problems/setup-changed", Token);
@@ -519,25 +519,53 @@ public sealed class ProblemSetupEndpointTests(PostgresFixture postgres) : IDispo
     {
         Guid problem = await InsertProblemAsync("Setup List");
         await PublishAsync(problem, "3.12", Starter);
-        await PublishAsync(problem, "3.15", Starter);
-        await PublishAsync(problem, "3.15", Starter);
-        await PublishAsync(problem, ProblemSetupDatabase.JavaScript, "26");
+        await PublishAsync(problem, "3.14", Starter);
+        await PublishAsync(problem, "3.14", Starter);
+        await PublishAsync(problem, ProblemSetupDatabase.JavaScript, "22");
         await PublishAsync(problem, ProblemSetupDatabase.CSharp, "11");
         using var client = _factory.AnonymousClient();
 
         var detail = await client.GetFromJsonAsync<ProblemDetail>("/api/v1/problems/setup-list", Token);
 
         Assert.Equal(
-            ["JavaScript 26", "Python 3.15", "Python 3.12"],
+            ["JavaScript 22", "Python 3.14", "Python 3.12"],
             detail!.Setups.Select(setup => $"{setup.LanguageName} {setup.LanguageVersion}")
         );
+    }
+
+    [Fact]
+    public async Task ListsOnlyVersionsAnEngineCanRun()
+    {
+        Guid problem = await InsertProblemAsync("Setup Runnable");
+        await PublishAsync(problem, "3.15", Starter);
+        await PublishAsync(problem, "3.14", Starter);
+        await PublishAsync(problem, ProblemSetupDatabase.JavaScript, "26");
+        using var client = _factory.AnonymousClient();
+
+        Assert.Equal(["3.14"], await VersionsAsync());
+        await ProblemSetupDatabase.ExecuteAsync(postgres, "update execution_pipelines set is_active = false", Token);
+
+        try
+        {
+            Assert.Empty(await VersionsAsync());
+        }
+        finally
+        {
+            await ProblemSetupDatabase.ExecuteAsync(postgres, "update execution_pipelines set is_active = true", Token);
+        }
+
+        async Task<IEnumerable<string>> VersionsAsync()
+        {
+            var detail = await client.GetFromJsonAsync<ProblemDetail>("/api/v1/problems/setup-runnable", Token);
+            return detail!.Setups.Select(setup => setup.LanguageVersion);
+        }
     }
 
     [Fact]
     public async Task DoesNotCarrySetupsOverFromAnOlderProblemVersion()
     {
         Guid problem = await InsertProblemAsync("Setup Older Problem");
-        await PublishAsync(problem, "3.15", Starter);
+        await PublishAsync(problem, "3.14", Starter);
         await ProblemDatabase.PublishVersionAsync(postgres, problem, Token);
         using var client = _factory.AnonymousClient();
 

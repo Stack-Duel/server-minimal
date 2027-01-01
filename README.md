@@ -134,7 +134,7 @@ The key is sent as `X-Auth-Token`. For Judge0 on RapidAPI, also set `Execution:J
 the key is sent the way RapidAPI expects.
 
 `execution_runtimes` maps each language version to a Judge0 language id. A version without a row there
-cannot be submitted. The ids are for Judge0 CE; other installations may number them differently.
+is not offered on problems and cannot be submitted. The ids are for Judge0 CE; other installations may number them differently.
 
 ### Adding an engine
 
