@@ -193,7 +193,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapApiGroup().MapUserEndpoints().MapProblemEndpoints().MapLanguageEndpoints().MapSubmissionEndpoints();
-app.MapHub<SubmissionHub>(SubmissionHub.Path, static options =>
+app.MapHub<LiveHub>(LiveHub.Path, static options =>
     {
         options.Transports = HttpTransportType.WebSockets;
         options.CloseOnAuthenticationExpiration = true;

@@ -389,7 +389,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
         connection.On<SubmissionChange>(SubmissionNotifier.SubmissionChanged, change =>
             changes.Writer.TryWrite(change)
         );
-        await connection.InvokeAsync(nameof(SubmissionHub.Watch), watched.Id, Token);
+        await connection.InvokeAsync(nameof(LiveHub.WatchSubmission), watched.Id, Token);
         await CreateAsync(setup, SubmissionKind.Run);
         await ProcessAsync();
 
@@ -410,7 +410,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
         await using HubConnection stranger = await ConnectAsync("auth0|stranger");
 
         await Assert.ThrowsAsync<HubException>(() =>
-            stranger.InvokeAsync(nameof(SubmissionHub.Watch), submission.Id, Token)
+            stranger.InvokeAsync(nameof(LiveHub.WatchSubmission), submission.Id, Token)
         );
         await Assert.ThrowsAnyAsync<Exception>(() => ConnectAsync(null));
     }
@@ -456,7 +456,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
     private async Task<HubConnection> ConnectAsync(string? sub)
     {
         HubConnection connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(_factory.Server.BaseAddress, SubmissionHub.Path), HttpTransportType.WebSockets, options =>
+            .WithUrl(new Uri(_factory.Server.BaseAddress, LiveHub.Path), HttpTransportType.WebSockets, options =>
             {
                 options.SkipNegotiation = true;
                 options.WebSocketFactory = async (context, cancellationToken) =>

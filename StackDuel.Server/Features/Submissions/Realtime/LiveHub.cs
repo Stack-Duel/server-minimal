@@ -5,13 +5,13 @@ using StackDuel.Server.Features.Submissions.Persistence;
 namespace StackDuel.Server.Features.Submissions.Realtime;
 
 [Authorize]
-internal sealed class SubmissionHub(SubmissionReadRepository submissions) : Hub
+internal sealed class LiveHub(SubmissionReadRepository submissions) : Hub
 {
-    public const string Path = "/hubs/submissions";
+    public const string Path = "/hubs/live";
 
     public static string GroupFor(Guid submissionId) => $"submission:{submissionId}";
 
-    public async Task Watch(Guid submissionId)
+    public async Task WatchSubmission(Guid submissionId)
     {
         string? sub = Context.User?.FindFirst("sub")?.Value;
 

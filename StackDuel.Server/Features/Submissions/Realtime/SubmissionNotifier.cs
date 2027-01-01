@@ -4,7 +4,7 @@ using StackDuel.Server.Features.Submissions.Domain.Entities;
 
 namespace StackDuel.Server.Features.Submissions.Realtime;
 
-internal sealed partial class SubmissionNotifier(IHubContext<SubmissionHub> hub, ILogger<SubmissionNotifier> logger)
+internal sealed partial class SubmissionNotifier(IHubContext<LiveHub> hub, ILogger<SubmissionNotifier> logger)
 {
     public const string SubmissionChanged = "SubmissionChanged";
 
@@ -13,7 +13,7 @@ internal sealed partial class SubmissionNotifier(IHubContext<SubmissionHub> hub,
         try
         {
             await hub
-                .Clients.Group(SubmissionHub.GroupFor(submission.Id))
+                .Clients.Group(LiveHub.GroupFor(submission.Id))
                 .SendAsync(SubmissionChanged, new SubmissionChange(submission.Id, submission.Status));
         }
         catch (Exception exception)

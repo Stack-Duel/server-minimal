@@ -24,7 +24,7 @@ public sealed class Auth0AuthenticationExtensionsTests
     }
 
     [Theory]
-    [InlineData("/hubs/submissions", "token")]
+    [InlineData("/hubs/live", "token")]
     [InlineData("/api/v1/me", null)]
     public async Task AddAuth0_ReadsTokensFromTheAddress_OnlyForHubs(string path, string? expected)
     {
