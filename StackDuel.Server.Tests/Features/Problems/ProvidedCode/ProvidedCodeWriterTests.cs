@@ -124,13 +124,33 @@ public sealed class ProvidedCodeWriterTests
         Assert.EndsWith(expected, ProvidedCodeWriter.Write(language, [employee]), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void NamesPythonFieldsInSnakeCase()
+    [Theory]
+    [InlineData("python", "class Marker:\n    def __init__(self):\n        pass\n")]
+    [InlineData("cpp", "struct Marker {\n\n    Marker() {}\n};\n")]
+    [InlineData("java", "class Marker {\n\n    Marker() {\n    }\n}\n")]
+    [InlineData("javascript", "class Marker {\n  constructor() {\n  }\n}\n")]
+    public void WritesValidClassesWithoutFields(string language, string expected) =>
+        Assert.Equal(
+            expected,
+            ProvidedCodeWriter.Write(language, [new CustomType("Marker", ValueEncoding.Properties, [], [])])
+        );
+
+    [Theory]
+    [InlineData("name", "name")]
+    [InlineData("fullName", "full_name")]
+    [InlineData("parseURL", "parse_url")]
+    [InlineData("nodeID", "node_id")]
+    [InlineData("URLParser", "url_parser")]
+    [InlineData("parseHTTPResponse", "parse_http_response")]
+    [InlineData("getX", "get_x")]
+    [InlineData("level2Boss", "level2_boss")]
+    [InlineData("already_snake", "already_snake")]
+    public void NamesPythonFieldsInSnakeCase(string name, string expected)
     {
-        CustomType employee = new("Employee", ValueEncoding.Properties, [new TypedName("fullName", "string")], []);
+        CustomType employee = new("Employee", ValueEncoding.Properties, [new TypedName(name, "string")], []);
 
         Assert.Contains(
-            "self.full_name = full_name",
+            $"self.{expected} = {expected}\n",
             ProvidedCodeWriter.Write("python", [employee]),
             StringComparison.Ordinal
         );
