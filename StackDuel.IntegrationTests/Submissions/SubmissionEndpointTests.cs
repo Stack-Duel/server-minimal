@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using System.Threading.Channels;
 using Dapper;
 using Microsoft.AspNetCore.Http.Connections;
@@ -61,7 +60,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
     }
 
     [Fact]
-    public async Task ACorrectSubmission_IsAccepted_WithoutShowingHiddenTests()
+    public async Task ACorrectSubmission_IsAccepted()
     {
         Guid setup = await PublishAsync(Doubler);
         _factory.Judge0.Run = run => Returns(run, run.Stdin == "[1]" ? "2" : "96303246", "hello");
@@ -71,14 +70,12 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
         Assert.Equal(2, queued.TestCount);
 
         await ProcessAsync();
-        (SubmissionDetail done, string json) = await ReadAsync(queued.Id);
+        SubmissionDetail done = await ReadAsync(queued.Id);
 
         Assert.Equal(SubmissionStatus.Accepted, done.Status);
         Assert.Equal((2, 25, 3200), (done.PassedCount, done.RuntimeMs, done.MemoryKb));
-        Assert.Equal("2", done.Results[0].Output!.ActualOutput);
-        Assert.Equal("hello\n", done.Results[0].Output!.Stdout);
-        Assert.Null(done.Results[1].Output);
-        Assert.DoesNotContain("96303246", json, StringComparison.Ordinal);
+        Assert.Equal("2", done.Results[0].Output.ActualOutput);
+        Assert.Equal("hello\n", done.Results[0].Output.Stdout);
         Assert.All(_factory.Judge0.Runs, run => Assert.Equal(113, run.LanguageId));
         Assert.All(_factory.Judge0.Requests, request =>
             Assert.StartsWith(
@@ -90,6 +87,21 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
     }
 
     [Fact]
+    public async Task AWrongSubmission_ShowsWhatTheHiddenTestExpected()
+    {
+        Guid setup = await PublishAsync(Doubler);
+        _factory.Judge0.Run = run => Returns(run, "2", "checking");
+
+        SubmissionDetail done = await RunToEndAsync(setup, SubmissionKind.Submit);
+        SubmissionTestResult hidden = done.Results[1];
+
+        Assert.Equal((SubmissionStatus.WrongAnswer, TestStatus.WrongAnswer), (done.Status, hidden.Status));
+        Assert.Equal("[48151623]", hidden.Output.Input.GetRawText());
+        Assert.Equal("96303246", hidden.Output.ExpectedOutput.GetRawText());
+        Assert.Equal(("2", "checking\n"), (hidden.Output.ActualOutput, hidden.Output.Stdout));
+    }
+
+    [Fact]
     public async Task ARun_UsesOnlyTheSampleTests()
     {
         Guid setup = await PublishAsync(Doubler);
@@ -98,7 +110,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
         SubmissionDetail done = await RunToEndAsync(setup, SubmissionKind.Run);
 
         Assert.Equal(SubmissionStatus.WrongAnswer, done.Status);
-        Assert.Equal("3", Assert.Single(done.Results).Output!.ActualOutput);
+        Assert.Equal("3", Assert.Single(done.Results).Output.ActualOutput);
         Assert.Single(_factory.Judge0.Runs);
     }
 
@@ -129,7 +141,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
 
         Assert.Equal(expected, done.Status);
         Assert.Equal("details", done.CompileOutput);
-        Assert.Equal("line 1", done.Results[0].Output!.Stderr);
+        Assert.Equal("line 1", done.Results[0].Output.Stderr);
     }
 
     [Fact]
@@ -214,7 +226,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
 
         await ProcessAsync();
 
-        Assert.Equal(SubmissionStatus.Accepted, (await ReadAsync(queued.Id)).Detail.Status);
+        Assert.Equal(SubmissionStatus.Accepted, (await ReadAsync(queued.Id)).Status);
         Assert.Equal(["submit 1 abandoned 0", "submit 2 succeeded 0"], (await AttemptsAsync())[..2]);
     }
 
@@ -232,7 +244,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
         await _factory.Bus.DeliverNextAsync(_factory.Services, Token);
 
         Assert.Equal(2, await ScalarAsync<int>("select step_position::int from submission_jobs"));
-        Assert.Equal(SubmissionStatus.Running, (await ReadAsync(queued.Id)).Detail.Status);
+        Assert.Equal(SubmissionStatus.Running, (await ReadAsync(queued.Id)).Status);
     }
 
     [Fact]
@@ -315,7 +327,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
         PublishedMessage next = Assert.Single(_factory.Bus.Pending);
         Assert.Equal((1, TimeSpan.FromSeconds(1)), (((ISubmissionMessage)next.Message).Tries, next.Delay));
         await ProcessAsync();
-        Assert.Equal(SubmissionStatus.Accepted, (await ReadAsync(queued.Id)).Detail.Status);
+        Assert.Equal(SubmissionStatus.Accepted, (await ReadAsync(queued.Id)).Status);
     }
 
     [Theory]
@@ -395,7 +407,7 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
 
         Assert.Equal(new SubmissionChange(watched.Id, SubmissionStatus.Running), await NextAsync());
         Assert.Equal(new SubmissionChange(watched.Id, expected), await NextAsync());
-        Assert.Equal(expected, (await ReadAsync(watched.Id)).Detail.Status);
+        Assert.Equal(expected, (await ReadAsync(watched.Id)).Status);
         Assert.False(changes.Reader.TryRead(out _));
 
         async Task<SubmissionChange> NextAsync() =>
@@ -503,15 +515,13 @@ public sealed class SubmissionEndpointTests(PostgresFixture postgres) : IAsyncLi
         SubmissionDetail queued = await CreateAsync(setup, kind, code);
         await ProcessAsync();
 
-        return (await ReadAsync(queued.Id)).Detail;
+        return await ReadAsync(queued.Id);
     }
 
-    private async Task<(SubmissionDetail Detail, string Json)> ReadAsync(Guid id)
+    private async Task<SubmissionDetail> ReadAsync(Guid id)
     {
         using var client = _factory.ClientFor(_sub);
-        string json = await client.GetStringAsync($"/api/v1/submissions/{id}", Token);
-
-        return (JsonSerializer.Deserialize<SubmissionDetail>(json, JsonSerializerOptions.Web)!, json);
+        return (await client.GetFromJsonAsync<SubmissionDetail>($"/api/v1/submissions/{id}", Token))!;
     }
 
     private async Task ProcessAsync()

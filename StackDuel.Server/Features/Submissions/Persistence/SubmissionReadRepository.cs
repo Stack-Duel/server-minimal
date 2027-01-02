@@ -22,10 +22,8 @@ internal sealed record SubmissionResultRow(
     string Status,
     int? RuntimeMs,
     int? MemoryKb,
-    bool IsSample,
-    string Name,
-    string? Input,
-    string? ExpectedOutput,
+    string Input,
+    string ExpectedOutput,
     string? ActualOutput,
     string? Stdout,
     string? Stderr
@@ -98,13 +96,11 @@ internal sealed class SubmissionReadRepository(IDbSession session)
                 r.status,
                 r.runtime_ms,
                 r.memory_kb,
-                tc.is_sample,
-                tc.name,
-                case when tc.is_sample then tc.input::text end as input,
-                case when tc.is_sample then tc.expected_output::text end as expected_output,
-                case when tc.is_sample then r.actual_output end as actual_output,
-                case when tc.is_sample then r.stdout end as stdout,
-                case when tc.is_sample then r.stderr end as stderr
+                tc.input::text as input,
+                tc.expected_output::text as expected_output,
+                r.actual_output,
+                r.stdout,
+                r.stderr
             from submission_results r
             join test_cases tc on tc.id = r.test_case_id
             where r.submission_id = @submissionId
@@ -121,16 +117,13 @@ internal sealed class SubmissionReadRepository(IDbSession session)
                 StatusNames.ParseTestStatus(row.Status),
                 row.RuntimeMs,
                 row.MemoryKb,
-                row.IsSample
-                    ? new SubmissionTestOutput(
-                        row.Name,
-                        JsonElement.Parse(row.Input!),
-                        JsonElement.Parse(row.ExpectedOutput!),
-                        row.ActualOutput,
-                        row.Stdout,
-                        row.Stderr
-                    )
-                    : null
+                new SubmissionTestOutput(
+                    JsonElement.Parse(row.Input),
+                    JsonElement.Parse(row.ExpectedOutput),
+                    row.ActualOutput,
+                    row.Stdout,
+                    row.Stderr
+                )
             )),
         ];
     }

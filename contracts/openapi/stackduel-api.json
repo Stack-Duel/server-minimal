@@ -1102,7 +1102,7 @@
           "Submissions"
         ],
         "summary": "Gets one of the caller's submissions.",
-        "description": "`output` is null for hidden tests, which only report whether they passed.\n\n`Failed` means the code could not be run because of a problem on our side, not that it was wrong.",
+        "description": "Every finished test includes its input, expected output and actual output, even the hidden ones.\n\n`Failed` means the code could not be run because of a problem on our side, not that it was wrong.",
         "operationId": "GetSubmission",
         "parameters": [
           {
@@ -2359,7 +2359,6 @@
       },
       "SubmissionTestOutput": {
         "required": [
-          "name",
           "input",
           "expectedOutput",
           "actualOutput",
@@ -2368,9 +2367,6 @@
         ],
         "type": "object",
         "properties": {
-          "name": {
-            "type": "string"
-          },
           "input": {
             "$ref": "#/components/schemas/JsonElement"
           },
@@ -2437,14 +2433,7 @@
             "format": "int32"
           },
           "output": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SubmissionTestOutput"
-              }
-            ]
+            "$ref": "#/components/schemas/SubmissionTestOutput"
           }
         }
       },
