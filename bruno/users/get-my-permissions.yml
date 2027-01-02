@@ -1,0 +1,12 @@
+info:
+  name: Get my permissions
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: "{{baseUrl}}{{apiV1}}/me/permissions"
+  auth: inherit
+  headers:
+    - name: Accept
+      value: application/json

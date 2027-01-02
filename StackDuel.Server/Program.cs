@@ -14,6 +14,8 @@ using StackDuel.Server.Features.Languages.Endpoints;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Endpoints;
 using StackDuel.Server.Features.Problems.Operations.GetProblemsPageable;
+using StackDuel.Server.Features.Studio.Contracts;
+using StackDuel.Server.Features.Studio.Endpoints;
 using StackDuel.Server.Features.Submissions.Contracts;
 using StackDuel.Server.Features.Submissions.Endpoints;
 using StackDuel.Server.Features.Submissions.Operations.CreateSubmission;
@@ -42,6 +44,7 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
     resolvers.Insert(0, ProblemJsonContext.Default);
     resolvers.Insert(0, LanguageJsonContext.Default);
     resolvers.Insert(0, SubmissionJsonContext.Default);
+    resolvers.Insert(0, StudioJsonContext.Default);
 });
 
 builder
@@ -202,7 +205,12 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapApiGroup().MapUserEndpoints().MapProblemEndpoints().MapLanguageEndpoints().MapSubmissionEndpoints();
+app.MapApiGroup()
+    .MapUserEndpoints()
+    .MapProblemEndpoints()
+    .MapLanguageEndpoints()
+    .MapSubmissionEndpoints()
+    .MapStudioEndpoints();
 app.MapHub<LiveHub>(LiveHub.Path, static options =>
     {
         options.Transports = HttpTransportType.WebSockets;

@@ -1,0 +1,28 @@
+info:
+  name: Update problem
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{baseUrl}}{{apiV1}}/studio/problems/:problemId"
+  auth: inherit
+  params:
+    - name: problemId
+      value: "{{studioProblemId}}"
+      type: path
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "title": "Sum of a List",
+        "question": "Given a list of integers, return the sum of every number in the list.",
+        "difficulty": 200,
+        "tags": [
+          "arrays",
+          "math"
+        ]
+      }

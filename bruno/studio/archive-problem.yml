@@ -1,0 +1,16 @@
+info:
+  name: Archive problem
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}{{apiV1}}/studio/problems/:problemId/archive"
+  auth: inherit
+  params:
+    - name: problemId
+      value: "{{studioProblemId}}"
+      type: path
+  headers:
+    - name: Accept
+      value: application/json

@@ -8,7 +8,7 @@ public sealed class ScriptsTests(MigratorFixture postgres) : IDisposable
     private readonly ConsoleScope _console = new();
 
     [Fact]
-    public async Task Migrate_LetsOnlyTheDefaultGroupSubmitCode()
+    public async Task Migrate_GrantsEachGroupItsPermissions()
     {
         string database = await MigratedDatabaseAsync();
 
@@ -16,11 +16,11 @@ public sealed class ScriptsTests(MigratorFixture postgres) : IDisposable
 
         Assert.Equal(ExitCodes.Success, exitCode);
         Assert.Equal(
-            "default-user submission:create",
+            "admin problem:create,admin problem:manage,default-user submission:create",
             await MigratorFixture.ScalarAsync(
                 database,
                 """
-                select string_agg(concat_ws(' ', groups.name, permissions.code), ',')
+                select string_agg(concat_ws(' ', groups.name, permissions.code), ',' order by groups.name, permissions.code)
                 from groups
                 join group_roles on group_roles.group_id = groups.id
                 join role_permissions on role_permissions.role_id = group_roles.role_id

@@ -3,6 +3,7 @@ using Mediator;
 using StackDuel.Server.Features.Languages.Contracts;
 using StackDuel.Server.Features.Users.Contracts;
 using StackDuel.Server.Features.Users.Operations.GetMyLanguages;
+using StackDuel.Server.Features.Users.Operations.GetMyPermissions;
 using StackDuel.Server.Features.Users.Operations.GetMyProfile;
 using StackDuel.Server.Features.Users.Operations.GetPublicUserLanguages;
 using StackDuel.Server.Features.Users.Operations.GetPublicUserProfile;
@@ -63,6 +64,12 @@ public static class UserEndpoints
             .Produces<IReadOnlyList<LanguageSummary>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        me.MapGet("/permissions", GetMyPermissions)
+            .WithName("GetMyPermissions")
+            .WithSummary("Lists what the caller is allowed to do, such as `problem:create`.")
+            .Produces<IReadOnlyList<string>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         me.MapPut("/languages", UpdateMyLanguages)
             .WithName("UpdateMyLanguages")
             .WithSummary("Replaces the caller's languages, best first, and finishes account setup.")
@@ -89,6 +96,15 @@ public static class UserEndpoints
         !user.HasSubject
             ? MissingSubject()
             : (await mediator.Send(new GetMyLanguagesQuery(user.Sub!), cancellationToken)).ToMinimalApiResult();
+
+    private static async Task<IResult> GetMyPermissions(
+        UserContext user,
+        IMediator mediator,
+        CancellationToken cancellationToken
+    ) =>
+        !user.HasSubject
+            ? MissingSubject()
+            : (await mediator.Send(new GetMyPermissionsQuery(user.Sub!), cancellationToken)).ToMinimalApiResult();
 
     private static async Task<IResult> UpdateMyLanguages(
         UpdateMyLanguagesRequest request,

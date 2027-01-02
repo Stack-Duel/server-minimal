@@ -70,8 +70,19 @@ set_secret 'Auth0:Domain' "$auth0_domain"
 auth0_audience="$(read_value "Auth0 Audience (your API's identifier in Auth0)" '')"
 set_secret 'Auth0:Audience' "$auth0_audience"
 
-connection="$(read_value 'Postgres connection string' 'Host=localhost;Port=5432;Database=stackduel;Username=postgres;Password=postgres')"
+connection="$(read_value 'Postgres connection string' 'Host=localhost;Port=5432;Database=stackduel;Username=myuser;Password=mypassword')"
 set_secret 'ConnectionStrings:DefaultConnection' "$connection"
+
+echo
+echo "Judge0 runs the code players submit."
+judge0_url="$(read_value 'Judge0 URL' 'https://judge0-ce.p.rapidapi.com')"
+set_secret 'Execution:Judge0:BaseUrl' "$judge0_url"
+
+judge0_host="$(read_value 'Judge0 RapidAPI host (skip if you host Judge0 yourself)' 'judge0-ce.p.rapidapi.com')"
+set_secret 'Execution:Judge0:RapidApiHost' "$judge0_host"
+
+judge0_key="$(read_value 'Judge0 API key (hidden while you type)' '' true)"
+set_secret 'Execution:Judge0:ApiKey' "$judge0_key"
 
 echo
 echo "Done. Verify with: dotnet user-secrets list --project StackDuel.Server"
