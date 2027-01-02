@@ -27,11 +27,10 @@ public sealed record SubmissionTestResult(
     TestStatus Status,
     int? RuntimeMs,
     int? MemoryKb,
-    SubmissionTestOutput? Output
+    SubmissionTestOutput Output
 );
 
 public sealed record SubmissionTestOutput(
-    string Name,
     JsonElement Input,
     JsonElement ExpectedOutput,
     string? ActualOutput,
