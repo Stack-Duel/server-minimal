@@ -165,7 +165,8 @@ public sealed class SubmissionHistoryEndpointTests(PostgresFixture postgres) : I
     public async Task APrivatePlayer_IsHiddenFromEveryoneElse()
     {
         await SubmitAsync(_me, Now);
-        await ExecuteAsync("update users set is_private = true where sub = @sub", new { sub = _me.Sub });
+        await using NpgsqlConnection connection = new(postgres.ConnectionString);
+        await connection.ExecuteAsync("update users set is_private = true where sub = @sub", new { sub = _me.Sub });
 
         foreach (Player? viewer in (Player?[])[_other, null])
         {
@@ -261,7 +262,8 @@ public sealed class SubmissionHistoryEndpointTests(PostgresFixture postgres) : I
     )
     {
         Guid id = Guid.CreateVersion7();
-        await ExecuteAsync(
+        await using NpgsqlConnection connection = new(postgres.ConnectionString);
+        await connection.ExecuteAsync(
             """
             insert into submissions (id, user_id, problem_setup_id, kind, source_code, status, created_at, completed_at)
             select @id, u.id, @setup, @kind, @code, @status, @at, @at
@@ -289,9 +291,9 @@ public sealed class SubmissionHistoryEndpointTests(PostgresFixture postgres) : I
         return id;
     }
 
-    private async Task ExecuteAsync(string sql, object? parameters = null)
+    private async Task ExecuteAsync(string sql)
     {
         await using NpgsqlConnection connection = new(postgres.ConnectionString);
-        await connection.ExecuteAsync(sql, parameters);
+        await connection.ExecuteAsync(sql);
     }
 }
