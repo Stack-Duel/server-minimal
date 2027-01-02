@@ -10,6 +10,7 @@ internal sealed record ScriptPlan(
     string ProvidedCode,
     string Marker,
     bool IsClass,
+    bool IsBatch,
     string? EntryPoint,
     IReadOnlyList<TypedName> Parameters,
     string? ReturnType,
@@ -271,7 +272,12 @@ internal static class ScriptProgram
             exec(compile(code, filename, "exec"), solution.__dict__)
 
 
-        def run():
+        blank = dict(solution.__dict__)
+
+
+        def run(arguments):
+            solution.__dict__.clear()
+            solution.__dict__.update(blank)
             load(plan["providedCode"], "provided.py")
             load(plan["code"], "solution.py")
             entry = getattr(solution, plan["entryPoint"])
@@ -287,7 +293,7 @@ internal static class ScriptProgram
 
 
         try:
-            output = json.dumps(run())
+            output = json.dumps([run(each) for each in arguments] if plan["isBatch"] else run(arguments))
         except Exception as error:
             trace = error.__traceback__
             while trace is not None and trace.tb_frame.f_code.co_filename == run.__code__.co_filename:
@@ -307,13 +313,23 @@ internal static class ScriptProgram
     public static string WritePython(ProgramSource source, string playerCode, string marker) =>
         Fill(Python, source, playerCode, marker);
 
-    private static string Fill(string program, ProgramSource source, string playerCode, string marker)
+    public static string WritePythonBatch(ProgramSource source, string code, string marker) =>
+        Fill(Python, source, code, marker, isBatch: true);
+
+    private static string Fill(
+        string program,
+        ProgramSource source,
+        string playerCode,
+        string marker,
+        bool isBatch = false
+    )
     {
         ScriptPlan plan = new(
             playerCode,
             source.ProvidedCode,
             marker,
             source.TestType == TestType.Class,
+            isBatch,
             source.EntryPoint,
             source.Parameters,
             source.ReturnType,

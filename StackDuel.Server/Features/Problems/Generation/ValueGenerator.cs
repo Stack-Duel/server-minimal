@@ -9,9 +9,6 @@ namespace StackDuel.Server.Features.Problems.Generation;
 
 internal sealed class ValueGenerator(InputSpecification specification, SeededRandom random)
 {
-    private const string Lowercase = "abcdefghijklmnopqrstuvwxyz";
-    private const string Letters = $"{Lowercase}ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    private const string Digits = "0123456789";
     private const int DecimalScale = 100;
     private const int NullOdds = 5;
     private const int AttemptsPerUniqueValue = 200;
@@ -374,15 +371,7 @@ internal sealed class ValueGenerator(InputSpecification specification, SeededRan
     }
 
     private string Characters(string subject) =>
-        _constraints.Require("characters", subject).Characters switch
-        {
-            "lowercase_letters" => Lowercase,
-            "letters" => Letters,
-            "digits" => Digits,
-            "letters_and_digits" => $"{Letters}{Digits}",
-            "letters_and_spaces" => $"{Letters} ",
-            var characters => throw new InputGenerationException($"'{characters}' is not a set of characters."),
-        };
+        CharacterSets.Find(_constraints.Require("characters", subject).Characters!);
 
     private bool IsObject(TypeExpression.Custom type) => Definition(type.Name).Encoding == ValueEncoding.Properties;
 

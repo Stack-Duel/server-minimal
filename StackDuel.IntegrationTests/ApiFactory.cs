@@ -18,6 +18,8 @@ public sealed class ApiFactory(PostgresFixture postgres) : WebApplicationFactory
 
     public bool UsesRabbitMq { get; init; }
 
+    public string ConnectionString { get; init; } = postgres.ConnectionString;
+
     public Dictionary<string, string?> Settings { get; } =
         new() { ["Execution:RunWorker"] = "false", ["Execution:Judge0:BaseUrl"] = "https://judge0.test/api" };
 
@@ -28,7 +30,7 @@ public sealed class ApiFactory(PostgresFixture postgres) : WebApplicationFactory
             configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>(Settings)
                 {
-                    ["ConnectionStrings:DefaultConnection"] = postgres.ConnectionString,
+                    ["ConnectionStrings:DefaultConnection"] = ConnectionString,
                     ["Auth0:Domain"] = "stackduel-test.auth0.com",
                     ["Auth0:Audience"] = "https://api.stackduel.test",
                 }

@@ -5,6 +5,7 @@ using StackDuel.Server.Features.Execution.Persistence;
 using StackDuel.Server.Features.Execution.Processing;
 using StackDuel.Server.Features.Execution.Steps;
 using StackDuel.Server.Features.Submissions.Realtime;
+using StackDuel.Server.Features.TestGeneration;
 
 namespace StackDuel.Server.Features.Execution;
 
@@ -26,6 +27,8 @@ public static class ExecutionExtensions
         services.AddScoped<IStepHandler, CollectStep>();
         services.AddScoped<IStepHandler, EvaluateStep>();
         services.AddScoped<ExecutionProcessor>();
+        services.AddScoped<TestGenerationRepository>();
+        services.AddScoped<TestGenerationService>();
 
         if (Assembly.GetEntryAssembly()?.GetName().Name != OpenApiGenerator)
             services.AddHostedService<SubmissionConsumer>();
