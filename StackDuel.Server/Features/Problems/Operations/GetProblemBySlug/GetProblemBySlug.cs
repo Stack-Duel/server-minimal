@@ -22,6 +22,7 @@ internal sealed class GetProblemBySlugHandler(ProblemReadRepository problems, Pr
             return Result<ProblemDetail>.NotFound();
 
         var tags = await problems.GetTagNamesAsync(row.Id, cancellationToken);
+        var constraints = await problems.GetConstraintsAsync(row.VersionId, cancellationToken);
         var currentSetups = await setups.GetCurrentAsync(row.VersionId, cancellationToken);
 
         return Result<ProblemDetail>.Success(
@@ -30,6 +31,7 @@ internal sealed class GetProblemBySlugHandler(ProblemReadRepository problems, Pr
                 row.Slug,
                 row.Title,
                 row.Question,
+                [.. constraints.Select(constraint => constraint.Text)],
                 row.Difficulty,
                 new Difficulty(row.Difficulty).Tier,
                 row.VersionNumber,

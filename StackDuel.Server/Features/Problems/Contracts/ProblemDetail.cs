@@ -7,6 +7,7 @@ public sealed record ProblemDetail(
     string Slug,
     string Title,
     string Question,
+    IReadOnlyList<string> Constraints,
     int Difficulty,
     DifficultyTier DifficultyTier,
     int VersionNumber,

@@ -1884,6 +1884,7 @@
           "slug",
           "title",
           "question",
+          "constraints",
           "difficulty",
           "difficultyTier",
           "versionNumber",
@@ -1904,6 +1905,12 @@
           },
           "question": {
             "type": "string"
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "difficulty": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
