@@ -45,6 +45,29 @@ public sealed class ApiFailureTests(PostgresFixture postgres) : IDisposable
     }
 
     [Fact]
+    public async Task LimitsSignedOutVisitors_ByTheAddressTheProxyAdds()
+    {
+        using var client = _factory.AnonymousClient();
+
+        var flood = await Task.WhenAll(
+            Enumerable
+                .Range(0, (RequestsPerMinute * 2) + 1)
+                .Select(index => GetFromAsync(client, $"198.51.100.{index}, 203.0.113.7"))
+        );
+
+        Assert.Contains(HttpStatusCode.TooManyRequests, flood);
+        Assert.Equal(HttpStatusCode.OK, await GetFromAsync(client, "203.0.113.8"));
+    }
+
+    private static async Task<HttpStatusCode> GetFromAsync(HttpClient client, string forwardedFor)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, "/api/v1/languages");
+        request.Headers.Add("X-Forwarded-For", forwardedFor);
+        using var response = await client.SendAsync(request, Token);
+        return response.StatusCode;
+    }
+
+    [Fact]
     public async Task DocumentsTheSharedFailures_OnEveryOperation()
     {
         using var client = _factory.AnonymousClient();
