@@ -6,20 +6,37 @@ namespace StackDuel.Server.Features.Problems.Generation;
 
 internal static class InputGenerator
 {
-    public static JsonNode Generate(InputSpecification specification, long seed, int index)
+    public static JsonNode Generate(InputSpecification specification, long seed, int index) =>
+        ToInput(specification, GenerateValues(specification, seed, index));
+
+    public static JsonNode ToInput(InputSpecification specification, JsonNode values)
+    {
+        if (specification.TestType != TestType.Stdio)
+            return values;
+
+        string template = specification.TextTemplate
+            ?? throw new InputGenerationException("A problem that reads text needs a template for it.");
+
+        return TextInput.Write(
+            template,
+            specification
+                .Parameters.Zip(values.AsArray())
+                .ToDictionary(pair => pair.First.Name, pair => pair.Second, StringComparer.Ordinal)
+        );
+    }
+
+    public static JsonNode GenerateValues(InputSpecification specification, long seed, int index)
     {
         SeededRandom random = new(seed, index);
         ValueGenerator values = new(specification, random);
 
         return specification.TestType switch
         {
-            TestType.Function => ToArray(specification.Parameters, values.Arguments(specification.Parameters)),
-            TestType.Class => Class(specification, values, random),
-            TestType.Stdio => TextInput.Write(
-                specification.TextTemplate
-                    ?? throw new InputGenerationException("A problem that reads text needs a template for it."),
+            TestType.Function or TestType.Stdio => ToArray(
+                specification.Parameters,
                 values.Arguments(specification.Parameters)
             ),
+            TestType.Class => Class(specification, values, random),
             _ => throw new InputGenerationException($"{specification.TestType} problems cannot be generated."),
         };
     }

@@ -1,6 +1,6 @@
 namespace StackDuel.Server.Features.Problems.Generation;
 
-internal sealed class SeededRandom(long seed, int index)
+internal sealed class SeededRandom(long seed, long index)
 {
     private const ulong Increment = 0x9E3779B97F4A7C15;
     private const int BoundaryOdds = 10;

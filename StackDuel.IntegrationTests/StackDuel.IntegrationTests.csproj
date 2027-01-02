@@ -13,6 +13,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile
+      Include="../StackDuel.Server.Tests/Features/Execution/Programs/LocalEngine.cs"
+      Link="TestGeneration/LocalEngine.cs"
+    />
+    <Compile
+      Include="../StackDuel.Server.Tests/Features/Execution/Programs/ProgramRunner.cs"
+      Link="TestGeneration/ProgramRunner.cs"
+    />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 

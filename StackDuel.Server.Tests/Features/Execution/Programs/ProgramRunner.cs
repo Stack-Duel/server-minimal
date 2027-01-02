@@ -13,6 +13,18 @@ internal static class ProgramRunner
 
     public static async Task<ProgramRun> RunAsync(string language, string source, string input)
     {
+        (int exitCode, string output, string errors) = await ExecuteAsync(language, source, input);
+        (string? result, string? logs) = ProgramOutput.Split(output, Marker);
+
+        return new ProgramRun(exitCode, result, logs, errors);
+    }
+
+    public static async Task<(int ExitCode, string Output, string Errors)> ExecuteAsync(
+        string language,
+        string source,
+        string input
+    )
+    {
         SkipWithoutTools(language);
 
         string directory = Directory.CreateTempSubdirectory("stackduel-program-").FullName;
@@ -50,13 +62,10 @@ internal static class ProgramRunner
                 (int exitCode, _, string errors) = await StartAsync(directory, step.Command, step.Arguments, "");
 
                 if (exitCode != 0)
-                    return new ProgramRun(exitCode, null, null, errors);
+                    return (exitCode, "", errors);
             }
 
-            (int code, string output, string error) = await StartAsync(directory, run.Command, run.Arguments, input);
-            (string? result, string? logs) = ProgramOutput.Split(output, Marker);
-
-            return new ProgramRun(code, result, logs, error);
+            return await StartAsync(directory, run.Command, run.Arguments, input);
         }
         finally
         {
