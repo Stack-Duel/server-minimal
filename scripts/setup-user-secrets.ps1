@@ -72,7 +72,8 @@ $settings = @(
     @{ Key = 'ConnectionStrings:DefaultConnection'; Prompt = 'Postgres connection string'; Default = 'Host=localhost;Port=5432;Database=stackduel;Username=myuser;Password=mypassword' },
     @{ Key = 'Execution:Judge0:BaseUrl'; Prompt = 'Judge0 URL'; Default = 'https://judge0-ce.p.rapidapi.com' },
     @{ Key = 'Execution:Judge0:RapidApiHost'; Prompt = 'Judge0 RapidAPI host (skip if you host Judge0 yourself)'; Default = 'judge0-ce.p.rapidapi.com' },
-    @{ Key = 'Execution:Judge0:ApiKey'; Prompt = 'Judge0 API key (hidden while you type)'; Default = ''; Secret = $true }
+    @{ Key = 'Execution:Judge0:ApiKey'; Prompt = 'Judge0 API key (hidden while you type)'; Default = ''; Secret = $true },
+    @{ Key = 'APPLICATIONINSIGHTS_CONNECTION_STRING'; Prompt = 'Application Insights connection string (optional, hidden while you type)'; Default = ''; Secret = $true }
 )
 
 foreach ($setting in $settings) {

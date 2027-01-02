@@ -85,4 +85,8 @@ judge0_key="$(read_value 'Judge0 API key (hidden while you type)' '' true)"
 set_secret 'Execution:Judge0:ApiKey' "$judge0_key"
 
 echo
+insights="$(read_value 'Application Insights connection string (optional, hidden while you type)' '' true)"
+set_secret 'APPLICATIONINSIGHTS_CONNECTION_STRING' "$insights"
+
+echo
 echo "Done. Verify with: dotnet user-secrets list --project StackDuel.Server"
