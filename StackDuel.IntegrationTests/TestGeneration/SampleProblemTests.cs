@@ -7,6 +7,14 @@ using StackDuel.Server.Tests.Features.Execution.Programs;
 
 namespace StackDuel.IntegrationTests.TestGeneration;
 
+internal sealed record SampleSolution(Guid Id, string Slug);
+
+internal sealed record StoredTests(string Slug, int Tests, int DistinctTests);
+
+internal sealed record PairCounts(int Tests, int WithOneAnswer);
+
+internal sealed record SuiteContents(Guid Suite, string Tests);
+
 [Collection(IntegrationTestCollection.Name)]
 public sealed class SampleProblemTests(PostgresFixture postgres) : IAsyncLifetime
 {
@@ -43,7 +51,8 @@ public sealed class SampleProblemTests(PostgresFixture postgres) : IAsyncLifetim
     [Fact]
     public async Task EverySampleSolutionMakesTests()
     {
-        var solutions = await QueryAsync<(Guid Id, string Slug)>(
+        await using NpgsqlConnection connection = new(ConnectionString);
+        var solutions = await connection.QueryAsync<SampleSolution>(
             """
             select r.id, p.slug
             from reference_solutions r
@@ -67,12 +76,12 @@ public sealed class SampleProblemTests(PostgresFixture postgres) : IAsyncLifetim
             solutions.Select(solution => solution.Slug)
         );
 
-        foreach ((Guid id, _) in solutions)
-            await RefreshAsync(id, seed: 1);
+        foreach (SampleSolution solution in solutions)
+            await RefreshAsync(solution.Id, seed: 1);
 
-        var stored = await QueryAsync<(string Slug, int Tests, int Distinct)>(
+        var stored = await connection.QueryAsync<StoredTests>(
             """
-            select p.slug, count(*)::int, count(distinct tc.input)::int
+            select p.slug, count(*)::int as tests, count(distinct tc.input)::int as distinct_tests
             from generated_test_suites g
             join reference_solutions r on r.id = g.reference_solution_id
             join problem_versions v on v.id = r.problem_version_id
@@ -82,14 +91,16 @@ public sealed class SampleProblemTests(PostgresFixture postgres) : IAsyncLifetim
             """
         );
 
-        Assert.Equal(solutions.Count, stored.Count);
-        Assert.All(stored, problem => Assert.Equal((Count, Count), (problem.Tests, problem.Distinct)));
+        Assert.Equal(solutions.Count(), stored.Count());
+        Assert.All(stored, problem => Assert.Equal((Count, Count), (problem.Tests, problem.DistinctTests)));
 
         Assert.Equal(
-            [(Count, Count)],
-            await QueryAsync<(int Tests, int WithOneAnswer)>(
+            [new PairCounts(Count, Count)],
+            await connection.QueryAsync<PairCounts>(
                 """
-                select count(*)::int, count(*) filter (where pairs.count = 1 and pairs.answer = tc.expected_output)::int
+                select
+                    count(*)::int as tests,
+                    count(*) filter (where pairs.count = 1 and pairs.answer = tc.expected_output)::int as with_one_answer
                 from generated_test_suites g
                 join reference_solutions r on r.id = g.reference_solution_id
                 join test_cases tc on tc.test_suite_id = g.test_suite_id
@@ -106,7 +117,7 @@ public sealed class SampleProblemTests(PostgresFixture postgres) : IAsyncLifetim
         );
         Assert.Equal(
             [0],
-            await QueryAsync<int>(
+            await connection.QueryAsync<int>(
                 """
                 select count(*)::int
                 from generated_test_suites g
@@ -122,8 +133,9 @@ public sealed class SampleProblemTests(PostgresFixture postgres) : IAsyncLifetim
     [Fact]
     public async Task RefreshingReplacesTheTests_AndASeedRepeatsThem()
     {
+        await using NpgsqlConnection connection = new(ConnectionString);
         Guid solution = (
-            await QueryAsync<Guid>(
+            await connection.QueryAsync<Guid>(
                 """
                 select r.id
                 from reference_solutions r
@@ -141,12 +153,16 @@ public sealed class SampleProblemTests(PostgresFixture postgres) : IAsyncLifetim
 
         Assert.Equal(
             [suites[2]],
-            await QueryAsync<Guid>("select test_suite_id from generated_test_suites where retired_at is null")
+            await connection.QueryAsync<Guid>(
+                "select test_suite_id from generated_test_suites where retired_at is null"
+            )
         );
 
-        var contents = await QueryAsync<(Guid Suite, string Tests)>(
+        var contents = await connection.QueryAsync<SuiteContents>(
             """
-            select g.test_suite_id, string_agg(concat_ws('=', tc.input, tc.expected_output), ';' order by tc.position)
+            select
+                g.test_suite_id as suite,
+                string_agg(concat_ws('=', tc.input, tc.expected_output), ';' order by tc.position) as tests
             from generated_test_suites g
             join test_cases tc on tc.test_suite_id = g.test_suite_id
             group by g.test_suite_id
@@ -165,12 +181,5 @@ public sealed class SampleProblemTests(PostgresFixture postgres) : IAsyncLifetim
         return await scope
             .ServiceProvider.GetRequiredService<TestGenerationService>()
             .RefreshAsync(solution, new LocalEngine(), seed, Count, Token);
-    }
-
-    private async Task<List<T>> QueryAsync<T>(string sql)
-    {
-        await using NpgsqlConnection connection = new(ConnectionString);
-
-        return [.. await connection.QueryAsync<T>(sql)];
     }
 }

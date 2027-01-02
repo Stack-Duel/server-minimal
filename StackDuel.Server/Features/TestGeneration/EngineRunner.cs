@@ -15,7 +15,7 @@ internal static class EngineRunner
     )
     {
         var tokens = await engine.SubmitAsync(runs, cancellationToken);
-        Dictionary<string, EngineRunResult> finished = new(StringComparer.Ordinal);
+        Dictionary<string, EngineRunResult> finished = [];
 
         for (int poll = 0; poll < MaxPolls; poll++)
         {

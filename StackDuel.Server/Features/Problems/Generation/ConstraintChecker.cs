@@ -10,7 +10,7 @@ internal sealed class ConstraintChecker
 {
     private readonly ConstraintSet _constraints;
     private readonly Dictionary<string, CustomType> _types;
-    private readonly Dictionary<string, int> _depths = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _depths = [];
 
     private ConstraintChecker(InputSpecification specification)
     {
