@@ -51,7 +51,7 @@ public static class SubmissionEndpoints
             .WithSummary("Gets one of the caller's submissions.")
             .WithDescription(
                 """
-                `output` is null for hidden tests, which only report whether they passed.
+                Every finished test includes its input, expected output and actual output, even the hidden ones.
 
                 `Failed` means the code could not be run because of a problem on our side, not that it was wrong.
                 """
