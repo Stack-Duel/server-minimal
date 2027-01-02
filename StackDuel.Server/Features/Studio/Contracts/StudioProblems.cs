@@ -14,7 +14,6 @@ public sealed record StudioProblemListItem(
     int Difficulty,
     DifficultyTier DifficultyTier,
     bool HasUnpublishedChanges,
-    string? Author,
     IReadOnlyList<string> Tags,
     IReadOnlyList<string> Languages,
     DateTime CreatedAt,
@@ -31,7 +30,6 @@ public sealed record StudioProblemDetail(
     DifficultyTier DifficultyTier,
     bool HasUnpublishedChanges,
     int? PublishedVersion,
-    string? Author,
     IReadOnlyList<string> Tags,
     DateTime CreatedAt,
     DateTime? UpdatedAt

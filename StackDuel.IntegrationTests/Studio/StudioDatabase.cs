@@ -41,7 +41,7 @@ internal static class StudioDatabase
             insert into roles (id, name) values (@roleId, @name);
             insert into group_roles (group_id, role_id) values (@groupId, @roleId);
             insert into role_permissions (role_id, permission_id)
-            select @roleId, id from permissions where code = 'problem:create';
+            select @roleId, id from permissions where code = 'studio:problem:create';
             insert into user_groups (user_id, group_id) values (@id, @groupId);
             """,
             new
@@ -54,6 +54,15 @@ internal static class StudioDatabase
         );
 
         return id;
+    }
+
+    public static async Task SetAuthorAsync(PostgresFixture postgres, Guid problemId, string username)
+    {
+        await using NpgsqlConnection connection = new(postgres.ConnectionString);
+        await connection.ExecuteAsync(
+            "update problems set created_by = (select id from users where username = @username) where id = @problemId",
+            new { problemId, username }
+        );
     }
 
     public static async Task SetStatusAsync(PostgresFixture postgres, Guid problemId, short status)

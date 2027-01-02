@@ -16,7 +16,7 @@ public sealed class ScriptsTests(MigratorFixture postgres) : IDisposable
 
         Assert.Equal(ExitCodes.Success, exitCode);
         Assert.Equal(
-            "admin problem:create,admin problem:manage,default-user submission:create",
+            "admin studio:problem:create,default-user submission:create",
             await MigratorFixture.ScalarAsync(
                 database,
                 """

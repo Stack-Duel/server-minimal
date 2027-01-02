@@ -15,8 +15,7 @@ set name = excluded.name;
 insert into permissions (id, code, description)
 values
     ('01a2c95c-e7f3-79a5-82fe-deeb8da1690d', 'submission:create', 'Allows submitting code'),
-    ('01a2cd40-1c00-7a31-9c52-3f1f0a6be101', 'problem:create', 'Allows creating problems and editing your own'),
-    ('01a2cd40-1c01-7b42-8d63-4a2a1b7cf202', 'problem:manage', 'Allows seeing and editing the problems of every author')
+    ('01a2cd40-1c00-7a31-9c52-3f1f0a6be101', 'studio:problem:create', 'Allows creating problems and editing your own')
 on conflict (id) do update
 set code = excluded.code,
     description = excluded.description;
@@ -38,6 +37,6 @@ on conflict do nothing;
 insert into role_permissions (role_id, permission_id)
 select roles.id, permissions.id
 from roles
-join permissions on permissions.code in ('problem:create', 'problem:manage')
+join permissions on permissions.code = 'studio:problem:create'
 where roles.name = 'admin'
 on conflict do nothing;

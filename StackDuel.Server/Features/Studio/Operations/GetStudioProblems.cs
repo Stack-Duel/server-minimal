@@ -18,11 +18,11 @@ internal sealed class GetStudioProblemsHandler(StudioAuthorRepository authors, S
         CancellationToken cancellationToken
     )
     {
-        if (await authors.FindAsync(query.Sub, cancellationToken) is not { } author)
+        if (await authors.FindIdAsync(query.Sub, cancellationToken) is not { } authorId)
             return Result<PageResult<StudioProblemListItem>>.Forbidden();
 
         var (rows, total) = await problems.GetPageAsync(
-            author,
+            authorId,
             query.Page,
             query.Search,
             query.Status,

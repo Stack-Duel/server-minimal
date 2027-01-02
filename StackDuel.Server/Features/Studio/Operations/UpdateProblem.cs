@@ -20,10 +20,10 @@ internal sealed class UpdateProblemHandler(
         CancellationToken cancellationToken
     )
     {
-        if (await authors.FindAsync(command.Sub, cancellationToken) is not { } author)
+        if (await authors.FindIdAsync(command.Sub, cancellationToken) is not { } authorId)
             return Result<StudioProblemDetail>.Forbidden();
 
-        if (await problems.FindAsync(author, command.ProblemId, cancellationToken) is null)
+        if (await problems.FindAsync(authorId, command.ProblemId, cancellationToken) is null)
             return Result<StudioProblemDetail>.NotFound();
 
         var (content, _, errors) = StudioProblemMapping.Read(command.Problem);
@@ -33,13 +33,13 @@ internal sealed class UpdateProblemHandler(
 
         await using ITransactionScope transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        if (!await problems.TryUpdateAsync(command.ProblemId, content, author.Id, cancellationToken))
+        if (!await problems.TryUpdateAsync(command.ProblemId, content, authorId, cancellationToken))
             return Result<StudioProblemDetail>.Conflict(
                 "This problem cannot be edited while archived or being checked."
             );
 
-        await problems.ReplaceTagsAsync(command.ProblemId, content.Tags, author.Id, cancellationToken);
-        StudioProblemRow row = (await problems.FindAsync(author, command.ProblemId, cancellationToken))!;
+        await problems.ReplaceTagsAsync(command.ProblemId, content.Tags, authorId, cancellationToken);
+        StudioProblemRow row = (await problems.FindAsync(authorId, command.ProblemId, cancellationToken))!;
         await transaction.CommitAsync(cancellationToken);
 
         return Result<StudioProblemDetail>.Success(row.ToDetail());

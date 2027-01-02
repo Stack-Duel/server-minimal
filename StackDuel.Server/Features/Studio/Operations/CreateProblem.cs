@@ -22,7 +22,7 @@ internal sealed class CreateProblemHandler(
         CancellationToken cancellationToken
     )
     {
-        if (await authors.FindAsync(command.Sub, cancellationToken) is not { } author)
+        if (await authors.FindIdAsync(command.Sub, cancellationToken) is not { } authorId)
             return Result<StudioProblemDetail>.Forbidden();
 
         var (content, slug, errors) = StudioProblemMapping.Read(command.Problem);
@@ -36,12 +36,12 @@ internal sealed class CreateProblemHandler(
 
         for (
             int number = 1;
-            !await problems.TryAddAsync(id, Numbered(slug, number), content, author.Id, cancellationToken);
+            !await problems.TryAddAsync(id, Numbered(slug, number), content, authorId, cancellationToken);
             number++
         ) { }
 
-        await problems.ReplaceTagsAsync(id, content.Tags, author.Id, cancellationToken);
-        StudioProblemRow row = (await problems.FindAsync(author, id, cancellationToken))!;
+        await problems.ReplaceTagsAsync(id, content.Tags, authorId, cancellationToken);
+        StudioProblemRow row = (await problems.FindAsync(authorId, id, cancellationToken))!;
         await transaction.CommitAsync(cancellationToken);
 
         return Result<StudioProblemDetail>.Created(row.ToDetail(), $"/api/v1/studio/problems/{id}");

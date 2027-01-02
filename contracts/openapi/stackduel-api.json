@@ -582,7 +582,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Lists what the caller is allowed to do, such as `problem:create`.",
+        "summary": "Lists what the caller is allowed to do, such as `studio:problem:create`.",
         "operationId": "GetMyPermissions",
         "responses": {
           "200": {
@@ -1550,8 +1550,8 @@
         "tags": [
           "Studio"
         ],
-        "summary": "Lists the problems the caller can edit, newest first.",
-        "description": "Needs `problem:create` to see your own problems, or `problem:manage` to see everyone's.\n\n`status` is Draft, Published, Archived, Pending or Failed.",
+        "summary": "Lists the problems the caller created, newest first.",
+        "description": "Every studio endpoint needs `studio:problem:create`, and only reaches the caller's own problems.\n\n`status` is Draft, Published, Archived, Pending or Failed.",
         "operationId": "GetStudioProblems",
         "parameters": [
           {
@@ -3095,7 +3095,6 @@
           "difficultyTier",
           "hasUnpublishedChanges",
           "publishedVersion",
-          "author",
           "tags",
           "createdAt",
           "updatedAt"
@@ -3141,12 +3140,6 @@
             ],
             "format": "int32"
           },
-          "author": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "tags": {
             "type": "array",
             "items": {
@@ -3175,7 +3168,6 @@
           "difficulty",
           "difficultyTier",
           "hasUnpublishedChanges",
-          "author",
           "tags",
           "languages",
           "createdAt",
@@ -3209,12 +3201,6 @@
           },
           "hasUnpublishedChanges": {
             "type": "boolean"
-          },
-          "author": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "tags": {
             "type": "array",

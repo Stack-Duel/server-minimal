@@ -66,7 +66,7 @@ public static class UserEndpoints
 
         me.MapGet("/permissions", GetMyPermissions)
             .WithName("GetMyPermissions")
-            .WithSummary("Lists what the caller is allowed to do, such as `problem:create`.")
+            .WithSummary("Lists what the caller is allowed to do, such as `studio:problem:create`.")
             .Produces<IReadOnlyList<string>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 

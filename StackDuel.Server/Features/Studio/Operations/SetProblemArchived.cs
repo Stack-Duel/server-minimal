@@ -16,15 +16,15 @@ internal sealed class SetProblemArchivedHandler(StudioAuthorRepository authors, 
         CancellationToken cancellationToken
     )
     {
-        if (await authors.FindAsync(command.Sub, cancellationToken) is not { } author)
+        if (await authors.FindIdAsync(command.Sub, cancellationToken) is not { } authorId)
             return Result<StudioProblemDetail>.Forbidden();
 
-        if (await problems.FindAsync(author, command.ProblemId, cancellationToken) is null)
+        if (await problems.FindAsync(authorId, command.ProblemId, cancellationToken) is null)
             return Result<StudioProblemDetail>.NotFound();
 
         bool isChanged = command.IsArchived
-            ? await problems.TryArchiveAsync(command.ProblemId, author.Id, cancellationToken)
-            : await problems.TryRestoreAsync(command.ProblemId, author.Id, cancellationToken);
+            ? await problems.TryArchiveAsync(command.ProblemId, authorId, cancellationToken)
+            : await problems.TryRestoreAsync(command.ProblemId, authorId, cancellationToken);
 
         if (!isChanged)
         {
@@ -35,7 +35,7 @@ internal sealed class SetProblemArchivedHandler(StudioAuthorRepository authors, 
             );
         }
 
-        StudioProblemRow row = (await problems.FindAsync(author, command.ProblemId, cancellationToken))!;
+        StudioProblemRow row = (await problems.FindAsync(authorId, command.ProblemId, cancellationToken))!;
 
         return Result<StudioProblemDetail>.Success(row.ToDetail());
     }

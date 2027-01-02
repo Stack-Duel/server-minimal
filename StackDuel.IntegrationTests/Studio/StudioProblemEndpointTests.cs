@@ -58,7 +58,7 @@ public sealed class StudioProblemEndpointTests(PostgresFixture postgres) : IDisp
         using var stranger = _factory.ClientFor("auth0|permissions-nobody");
 
         Assert.Equal(["submission:create"], await GetPermissionsAsync(player));
-        Assert.Equal(["problem:create", "problem:manage", "submission:create"], await GetPermissionsAsync(admin));
+        Assert.Equal(["studio:problem:create", "submission:create"], await GetPermissionsAsync(admin));
         Assert.Empty(await GetPermissionsAsync(stranger));
     }
 
@@ -78,7 +78,6 @@ public sealed class StudioProblemEndpointTests(PostgresFixture postgres) : IDisp
         Assert.Equal(ProblemStatus.Draft, created.Status);
         Assert.Equal(DifficultyTier.Intermediate, created.DifficultyTier);
         Assert.Equal(["arrays"], created.Tags);
-        Assert.Equal("st_create", created.Author);
         Assert.False(created.HasUnpublishedChanges);
         Assert.Null(created.PublishedVersion);
         Assert.Equal(created.Question, read!.Question);
@@ -124,6 +123,7 @@ public sealed class StudioProblemEndpointTests(PostgresFixture postgres) : IDisp
             new SeedProblem("Studio Published") { Tags = ["old-tag", "kept-tag"] },
             Token
         );
+        await StudioDatabase.SetAuthorAsync(postgres, id, "st_update");
 
         var response = await client.PutAsJsonAsync(
             $"{Url}/{id}",
@@ -148,6 +148,7 @@ public sealed class StudioProblemEndpointTests(PostgresFixture postgres) : IDisp
     {
         using var client = await AdminAsync("revert");
         Guid id = await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Studio Reverted"), Token);
+        await StudioDatabase.SetAuthorAsync(postgres, id, "st_revert");
         await client.PutAsJsonAsync($"{Url}/{id}", Problem("Studio Reverted", 900), Token);
 
         var response = await client.PutAsJsonAsync(
@@ -189,6 +190,7 @@ public sealed class StudioProblemEndpointTests(PostgresFixture postgres) : IDisp
             },
             Token
         );
+        await StudioDatabase.SetAuthorAsync(postgres, id, $"st_arch_{status}".ToLowerInvariant());
 
         var archived = await PostAsync(client, id, "archive");
         var archivedAgain = await client.PostAsync($"{Url}/{id}/archive", null, Token);
@@ -202,25 +204,29 @@ public sealed class StudioProblemEndpointTests(PostgresFixture postgres) : IDisp
     }
 
     [Fact]
-    public async Task Authors_OnlyReachTheirOwnProblems()
+    public async Task Everyone_OnlyReachesTheirOwnProblems_EvenAdmins()
     {
         await StudioDatabase.AddAuthorAsync(postgres, "auth0|studio-author", "studio_author", Token);
         using var author = _factory.ClientFor("auth0|studio-author");
         using var admin = await AdminAsync("everyone");
-        var own = await CreateAsync(author, "Ownership check mine");
-        var other = await CreateAsync(admin, "Ownership check theirs");
+        await ProblemDatabase.InsertAsync(postgres, new SeedProblem("Ownership check nobody"), Token);
+        var own = await CreateAsync(author, "Ownership check author");
+        var other = await CreateAsync(admin, "Ownership check admin");
 
         var authorPage = await ListAsync(author, "search=ownership check");
         var adminPage = await ListAsync(admin, "search=ownership check");
-        var read = await author.GetAsync($"{Url}/{other.Id}", Token);
-        var update = await author.PutAsJsonAsync($"{Url}/{other.Id}", Problem("Taken over"), Token);
-        var archive = await author.PostAsync($"{Url}/{other.Id}/archive", null, Token);
+        HttpResponseMessage[] responses =
+        [
+            await admin.GetAsync($"{Url}/{own.Id}", Token),
+            await admin.PutAsJsonAsync($"{Url}/{own.Id}", Problem("Taken over"), Token),
+            await admin.PostAsync($"{Url}/{own.Id}/archive", null, Token),
+            await admin.PostAsync($"{Url}/{own.Id}/restore", null, Token),
+            await author.GetAsync($"{Url}/{other.Id}", Token),
+        ];
 
         Assert.Equal([own.Id], authorPage.Results.Select(problem => problem.Id));
-        Assert.Equal([other.Id, own.Id], adminPage.Results.Select(problem => problem.Id));
-        Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, update.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, archive.StatusCode);
+        Assert.Equal([other.Id], adminPage.Results.Select(problem => problem.Id));
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.NotFound, response.StatusCode));
     }
 
     [Fact]

@@ -22,7 +22,6 @@ internal static class StudioProblemMapping
             new Difficulty(row.Difficulty).Tier,
             row.HasUnpublishedChanges,
             row.PublishedVersion,
-            row.Author,
             row.Tags,
             row.CreatedAt,
             row.UpdatedAt
@@ -37,7 +36,6 @@ internal static class StudioProblemMapping
             row.Difficulty,
             new Difficulty(row.Difficulty).Tier,
             row.HasUnpublishedChanges,
-            row.Author,
             row.Tags,
             row.Languages,
             row.CreatedAt,

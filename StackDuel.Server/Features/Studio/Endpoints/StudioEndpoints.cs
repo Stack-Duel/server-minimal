@@ -27,10 +27,10 @@ public static class StudioEndpoints
         problems
             .MapGet("/", GetProblems)
             .WithName("GetStudioProblems")
-            .WithSummary("Lists the problems the caller can edit, newest first.")
+            .WithSummary("Lists the problems the caller created, newest first.")
             .WithDescription(
                 """
-                Needs `problem:create` to see your own problems, or `problem:manage` to see everyone's.
+                Every studio endpoint needs `studio:problem:create`, and only reaches the caller's own problems.
 
                 `status` is Draft, Published, Archived, Pending or Failed.
                 """

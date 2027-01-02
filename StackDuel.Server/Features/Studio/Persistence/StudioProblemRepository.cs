@@ -7,8 +7,6 @@ using StackDuel.Server.Platform.Persistence;
 
 namespace StackDuel.Server.Features.Studio.Persistence;
 
-internal sealed record StudioAuthor(Guid Id, bool CanManage);
-
 internal sealed record ProblemContent(Title Title, Question Question, Difficulty Difficulty, IReadOnlyList<Tag> Tags);
 
 internal sealed record StudioProblemRow(
@@ -20,7 +18,6 @@ internal sealed record StudioProblemRow(
     int Difficulty,
     bool HasUnpublishedChanges,
     int? PublishedVersion,
-    string? Author,
     string[] Tags,
     string[] Languages,
     DateTime CreatedAt,
@@ -40,7 +37,6 @@ internal sealed class StudioProblemRepository(IDbSession session)
             v.id is not null
                 and (v.question, v.difficulty) is distinct from (p.question, p.difficulty) as has_unpublished_changes,
             v.version_number as published_version,
-            u.username as author,
             array(
                 select t.name::text
                 from problem_tags pt
@@ -60,12 +56,11 @@ internal sealed class StudioProblemRepository(IDbSession session)
             p.updated_at
         """;
 
-    private const string Visible = """
+    private const string Owned = """
         from problems p
         left join problem_versions v on v.problem_id = p.id and v.superseded_at is null
-        left join users u on u.id = p.created_by
         where p.deleted_at is null
-          and (@canManage or p.created_by = @userId)
+          and p.created_by = @authorId
         """;
 
     private const string Filter = """
@@ -75,7 +70,7 @@ internal sealed class StudioProblemRepository(IDbSession session)
         """;
 
     public async Task<(IReadOnlyList<StudioProblemRow> Rows, int Total)> GetPageAsync(
-        StudioAuthor author,
+        Guid authorId,
         PageRequest page,
         string? search,
         ProblemStatus? status,
@@ -85,8 +80,7 @@ internal sealed class StudioProblemRepository(IDbSession session)
         var connection = await session.GetConnectionAsync(cancellationToken);
         var criteria = new
         {
-            userId = author.Id,
-            canManage = author.CanManage,
+            authorId,
             timestamp = page.Timestamp,
             status = (short?)status,
             term = string.IsNullOrWhiteSpace(search)
@@ -99,7 +93,7 @@ internal sealed class StudioProblemRepository(IDbSession session)
         int total = await connection.QuerySingleAsync<int>(
             $"""
             select count(*)::int
-            {Visible}
+            {Owned}
             {Filter}
             """,
             criteria,
@@ -108,7 +102,7 @@ internal sealed class StudioProblemRepository(IDbSession session)
         var rows = await connection.QueryAsync<StudioProblemRow>(
             $"""
             {Columns}
-            {Visible}
+            {Owned}
             {Filter}
             order by p.created_at desc, p.id
             limit @limit offset @offset
@@ -120,26 +114,17 @@ internal sealed class StudioProblemRepository(IDbSession session)
         return ([.. rows], total);
     }
 
-    public async Task<StudioProblemRow?> FindAsync(
-        StudioAuthor author,
-        Guid problemId,
-        CancellationToken cancellationToken
-    )
+    public async Task<StudioProblemRow?> FindAsync(Guid authorId, Guid problemId, CancellationToken cancellationToken)
     {
         var connection = await session.GetConnectionAsync(cancellationToken);
 
         return await connection.QuerySingleOrDefaultAsync<StudioProblemRow>(
             $"""
             {Columns}
-            {Visible}
+            {Owned}
               and p.id = @problemId
             """,
-            new
-            {
-                userId = author.Id,
-                canManage = author.CanManage,
-                problemId,
-            },
+            new { authorId, problemId },
             session.Transaction
         );
     }

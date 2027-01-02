@@ -15,10 +15,10 @@ internal sealed class GetStudioProblemHandler(StudioAuthorRepository authors, St
         CancellationToken cancellationToken
     )
     {
-        if (await authors.FindAsync(query.Sub, cancellationToken) is not { } author)
+        if (await authors.FindIdAsync(query.Sub, cancellationToken) is not { } authorId)
             return Result<StudioProblemDetail>.Forbidden();
 
-        StudioProblemRow? row = await problems.FindAsync(author, query.ProblemId, cancellationToken);
+        StudioProblemRow? row = await problems.FindAsync(authorId, query.ProblemId, cancellationToken);
 
         return row is null
             ? Result<StudioProblemDetail>.NotFound()
