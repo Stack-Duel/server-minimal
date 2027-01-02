@@ -1,0 +1,16 @@
+info:
+  name: Restore problem
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}{{apiV1}}/studio/problems/:problemId/restore"
+  auth: inherit
+  params:
+    - name: problemId
+      value: "{{studioProblemId}}"
+      type: path
+  headers:
+    - name: Accept
+      value: application/json

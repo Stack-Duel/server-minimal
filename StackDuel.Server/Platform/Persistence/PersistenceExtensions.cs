@@ -2,6 +2,7 @@ using Npgsql;
 using StackDuel.Kernel.Domain;
 using StackDuel.Server.Features.Languages.Persistence;
 using StackDuel.Server.Features.Problems.Persistence;
+using StackDuel.Server.Features.Studio.Persistence;
 using StackDuel.Server.Features.Submissions.Persistence;
 using StackDuel.Server.Features.Users.Domain.Factories;
 using StackDuel.Server.Features.Users.Persistence;
@@ -38,6 +39,10 @@ public static class PersistenceExtensions
         services.AddScoped<SubmissionReadRepository>();
         services.AddScoped<SubmissionHistoryRepository>();
 
+        services.AddScoped<StudioAuthorRepository>();
+        services.AddScoped<StudioProblemRepository>();
+
+        services.AddScoped<PermissionRepository>();
         services.AddScoped<UserReadRepository>();
         services.AddScoped<UserLanguageRepository>();
         services.AddScoped<UserWriteRepository>();

@@ -1,0 +1,24 @@
+info:
+  name: Create problem
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}{{apiV1}}/studio/problems"
+  auth: inherit
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "title": "Sum of a List",
+        "question": "Given a list of integers, return the sum of every number in the list.",
+        "difficulty": 150,
+        "tags": [
+          "arrays",
+          "math"
+        ]
+      }

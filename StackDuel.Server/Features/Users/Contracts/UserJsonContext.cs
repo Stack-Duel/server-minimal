@@ -7,4 +7,5 @@ namespace StackDuel.Server.Features.Users.Contracts;
 [JsonSerializable(typeof(UpdateMyLanguagesRequest))]
 [JsonSerializable(typeof(PublicUserProfile))]
 [JsonSerializable(typeof(MyUserProfile))]
+[JsonSerializable(typeof(IReadOnlyList<string>))]
 internal sealed partial class UserJsonContext : JsonSerializerContext;

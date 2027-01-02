@@ -39,6 +39,8 @@ request:
       value: /api/v1
     - name: profileUsername
       value: dylanthony
+    - name: studioProblemId
+      value: 00000000-0000-0000-0000-000000000000
     - name: problemSlug
       value: hello-world
     - name: problemSearch
