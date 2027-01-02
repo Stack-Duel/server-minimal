@@ -134,7 +134,17 @@ internal sealed class ProblemReadRepository(IDbSession session)
 
         var constraints = await connection.QueryAsync<ProblemConstraint>(
             """
-            select kind, subject, minimum, maximum, characters, description
+            select
+                kind,
+                subject,
+                minimum,
+                maximum,
+                characters,
+                description,
+                minimum_subject,
+                maximum_subject,
+                direction,
+                choices::text as choices
             from problem_constraints
             where problem_version_id = @problemVersionId
             order by position

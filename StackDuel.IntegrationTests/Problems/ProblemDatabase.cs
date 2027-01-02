@@ -156,10 +156,12 @@ internal static class ProblemDatabase
             await connection.ExecuteAsync(
                 """
                 insert into problem_constraints (
-                    problem_version_id, position, kind, subject, minimum, maximum, characters, description
+                    problem_version_id, position, kind, subject, minimum, maximum, characters, description,
+                    minimum_subject, maximum_subject, direction, choices
                 )
                 values (
-                    @versionId, @position, @kind, @subject, @minimum, @maximum, @characters, @description
+                    @versionId, @position, @kind, @subject, @minimum, @maximum, @characters, @description,
+                    @minimumSubject, @maximumSubject, @direction, @choices::jsonb
                 )
                 """,
                 new
@@ -172,6 +174,10 @@ internal static class ProblemDatabase
                     constraint.Maximum,
                     constraint.Characters,
                     constraint.Description,
+                    constraint.MinimumSubject,
+                    constraint.MaximumSubject,
+                    constraint.Direction,
+                    constraint.Choices,
                 }
             );
         }
