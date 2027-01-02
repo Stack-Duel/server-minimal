@@ -125,6 +125,27 @@ internal sealed class ProblemReadRepository(IDbSession session)
         );
     }
 
+    public async Task<IReadOnlyList<ProblemConstraint>> GetConstraintsAsync(
+        Guid problemVersionId,
+        CancellationToken cancellationToken
+    )
+    {
+        var connection = await session.GetConnectionAsync(cancellationToken);
+
+        var constraints = await connection.QueryAsync<ProblemConstraint>(
+            """
+            select kind, subject, minimum, maximum, characters, description
+            from problem_constraints
+            where problem_version_id = @problemVersionId
+            order by position
+            """,
+            new { problemVersionId },
+            session.Transaction
+        );
+
+        return [.. constraints];
+    }
+
     public async Task<IReadOnlyList<string>> GetTagNamesAsync(Guid problemId, CancellationToken cancellationToken)
     {
         var connection = await session.GetConnectionAsync(cancellationToken);

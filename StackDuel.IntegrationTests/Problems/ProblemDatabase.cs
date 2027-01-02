@@ -5,7 +5,10 @@ using StackDuel.Server.Features.Problems.Domain.ValueObjects;
 
 namespace StackDuel.IntegrationTests.Problems;
 
-internal sealed record SeedProblemVersion(int? Difficulty = null);
+internal sealed record SeedProblemVersion(int? Difficulty = null)
+{
+    public IReadOnlyList<ProblemConstraint> Constraints { get; init; } = [];
+}
 
 internal sealed record SeedProblem(string Title)
 {
@@ -147,6 +150,31 @@ internal static class ProblemDatabase
                 version.Difficulty,
             }
         );
+
+        foreach ((int index, ProblemConstraint constraint) in version.Constraints.Index())
+        {
+            await connection.ExecuteAsync(
+                """
+                insert into problem_constraints (
+                    problem_version_id, position, kind, subject, minimum, maximum, characters, description
+                )
+                values (
+                    @versionId, @position, @kind, @subject, @minimum, @maximum, @characters, @description
+                )
+                """,
+                new
+                {
+                    versionId,
+                    position = index + 1,
+                    constraint.Kind,
+                    constraint.Subject,
+                    constraint.Minimum,
+                    constraint.Maximum,
+                    constraint.Characters,
+                    constraint.Description,
+                }
+            );
+        }
 
         await connection.ExecuteAsync(
             """

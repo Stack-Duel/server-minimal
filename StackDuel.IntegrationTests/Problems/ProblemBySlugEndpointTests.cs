@@ -1,6 +1,8 @@
 using System.Net;
+using Npgsql;
 using StackDuel.Server.Features.Problems.Contracts;
 using StackDuel.Server.Features.Problems.Domain.Enums;
+using StackDuel.Server.Features.Problems.Domain.ValueObjects;
 
 namespace StackDuel.IntegrationTests.Problems;
 
@@ -62,6 +64,78 @@ public sealed class ProblemBySlugEndpointTests(PostgresFixture postgres) : IDisp
         Assert.Equal(1500, problem.Difficulty);
         Assert.Equal(new string('q', 60), problem.Question);
         Assert.Empty(problem.Tags);
+    }
+
+    [Fact]
+    public async Task DescribesTheConstraintsOfTheCurrentVersion_InOrder()
+    {
+        await ProblemDatabase.InsertAsync(
+            postgres,
+            new SeedProblem("Slug Constraints")
+            {
+                Versions =
+                [
+                    new SeedProblemVersion { Constraints = [new("value", "old", 1, 2, null, null)] },
+                    new SeedProblemVersion
+                    {
+                        Constraints =
+                        [
+                            new("length", "nums", 2, 50, null, null),
+                            new("value", "nums[i]", -1000, 1000, null, null),
+                            new("rule", null, null, null, null, "Exactly one valid pair exists."),
+                        ],
+                    },
+                ],
+            },
+            Token
+        );
+        using var client = _factory.AnonymousClient();
+
+        var problem = await client.GetFromJsonAsync<ProblemDetail>("/api/v1/problems/slug-constraints", Token);
+
+        Assert.Equal(
+            ["`2 <= nums.length <= 50`", "`-1000 <= nums[i] <= 1000`", "Exactly one valid pair exists."],
+            problem!.Constraints
+        );
+    }
+
+    [Theory]
+    [InlineData("value", "nums[i]", 5d, 1d, null, null)]
+    [InlineData("value", "nums[i]", 1d, null, null, null)]
+    [InlineData("value", "not a name", 1d, 5d, null, null)]
+    [InlineData("length", "nums", -1d, 5d, null, null)]
+    [InlineData("length", "nums", 1d, 2.5, null, null)]
+    [InlineData("depth", "Employee", null, 0d, null, null)]
+    [InlineData("characters", "word", null, null, "emoji", null)]
+    [InlineData("rule", null, null, null, null, " ")]
+    [InlineData("unknown", "nums", 1d, 5d, null, null)]
+    public async Task RefusesAConstraintThatMakesNoSense(
+        string kind,
+        string? subject,
+        double? minimum,
+        double? maximum,
+        string? characters,
+        string? description
+    )
+    {
+        ProblemConstraint constraint = new(
+            kind,
+            subject,
+            (decimal?)minimum,
+            (decimal?)maximum,
+            characters,
+            description
+        );
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(() =>
+            ProblemDatabase.InsertAsync(
+                postgres,
+                new SeedProblem("Slug Bad Constraint") { Versions = [new() { Constraints = [constraint] }] },
+                Token
+            )
+        );
+
+        Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
     }
 
     [Fact]
