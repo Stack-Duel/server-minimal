@@ -83,6 +83,10 @@ public sealed class ProblemBySlugEndpointTests(PostgresFixture postgres) : IDisp
                             new("length", "nums", 2, 50, null, null),
                             new("value", "nums[i]", -1000, 1000, null, null),
                             new("rule", null, null, null, null, "Exactly one valid pair exists."),
+                            new("value", "k", 1, null, null, null, MaximumSubject: "nums.length"),
+                            new("order", "nums", null, null, null, null, Direction: "descending"),
+                            new("unique", "nums", null, null, null, null),
+                            new("choices", "mode", null, null, null, null, Choices: "[\"up\", \"down\"]"),
                         ],
                     },
                 ],
@@ -94,7 +98,15 @@ public sealed class ProblemBySlugEndpointTests(PostgresFixture postgres) : IDisp
         var problem = await client.GetFromJsonAsync<ProblemDetail>("/api/v1/problems/slug-constraints", Token);
 
         Assert.Equal(
-            ["`2 <= nums.length <= 50`", "`-1000 <= nums[i] <= 1000`", "Exactly one valid pair exists."],
+            [
+                "`2 <= nums.length <= 50`",
+                "`-1000 <= nums[i] <= 1000`",
+                "Exactly one valid pair exists.",
+                "`1 <= k <= nums.length`",
+                "`nums` is sorted in descending order.",
+                "All values in `nums` are unique.",
+                "`mode` is `up` or `down`.",
+            ],
             problem!.Constraints
         );
     }
@@ -131,6 +143,47 @@ public sealed class ProblemBySlugEndpointTests(PostgresFixture postgres) : IDisp
             ProblemDatabase.InsertAsync(
                 postgres,
                 new SeedProblem("Slug Bad Constraint") { Versions = [new() { Constraints = [constraint] }] },
+                Token
+            )
+        );
+
+        Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
+    }
+
+    [Theory]
+    [InlineData("order", null, null, null)]
+    [InlineData("order", null, "sideways", null)]
+    [InlineData("unique", null, "ascending", null)]
+    [InlineData("unique", "nums.length", null, null)]
+    [InlineData("nodes", "nums.length", null, null)]
+    [InlineData("value", "not a name", null, null)]
+    [InlineData("choices", null, null, null)]
+    [InlineData("choices", null, null, "[]")]
+    [InlineData("choices", null, null, "[[1]]")]
+    public async Task RefusesARuleThatMakesNoSense(
+        string kind,
+        string? boundSubject,
+        string? direction,
+        string? choices
+    )
+    {
+        ProblemConstraint constraint = new(
+            kind,
+            "nums",
+            null,
+            null,
+            null,
+            null,
+            boundSubject,
+            boundSubject,
+            direction,
+            choices
+        );
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(() =>
+            ProblemDatabase.InsertAsync(
+                postgres,
+                new SeedProblem("Slug Bad Rule") { Versions = [new() { Constraints = [constraint] }] },
                 Token
             )
         );

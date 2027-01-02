@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 
 namespace StackDuel.Server.Features.Problems.Domain.ValueObjects;
 
@@ -8,7 +9,11 @@ public sealed record ProblemConstraint(
     decimal? Minimum,
     decimal? Maximum,
     string? Characters,
-    string? Description
+    string? Description,
+    string? MinimumSubject = null,
+    string? MaximumSubject = null,
+    string? Direction = null,
+    string? Choices = null
 )
 {
     private const int SmallestWrittenPower = 4;
@@ -23,6 +28,11 @@ public sealed record ProblemConstraint(
             "depth" => $"`{Subject}` is nested at most {Plural(Maximum!.Value, "level")} deep.",
             "calls" => $"The tests make {Count("call")}.",
             "rule" => Description!,
+            "order" => $"`{Subject}` is sorted in {Direction} order.",
+            "unique" => $"All values in `{Subject}` are unique.",
+            "choices" => $"`{Subject}` is {ChoicesText}.",
+            "search_tree" => $"`{Subject}` is a valid binary search tree.",
+            "same_lengths" => $"Every row of `{Subject}` has the same length.",
             _ => throw new InvalidOperationException($"'{Kind}' is not a kind of constraint."),
         };
 
@@ -38,9 +48,21 @@ public sealed record ProblemConstraint(
         };
 
     private string Range(string subject) =>
-        Minimum == Maximum
-            ? $"`{subject} == {Number(Minimum!.Value)}`"
-            : $"`{Number(Minimum!.Value)} <= {subject} <= {Number(Maximum!.Value)}`";
+        LowerText == UpperText ? $"`{subject} == {LowerText}`" : $"`{LowerText} <= {subject} <= {UpperText}`";
+
+    private string LowerText => MinimumSubject ?? Number(Minimum!.Value);
+
+    private string UpperText => MaximumSubject ?? Number(Maximum!.Value);
+
+    private string ChoicesText
+    {
+        get
+        {
+            string[] choices = [.. JsonNode.Parse(Choices!)!.AsArray().Select(choice => $"`{choice}`")];
+
+            return choices.Length == 1 ? choices[0] : $"{string.Join(", ", choices[..^1])} or {choices[^1]}";
+        }
+    }
 
     private string Count(string noun) =>
         Minimum == Maximum

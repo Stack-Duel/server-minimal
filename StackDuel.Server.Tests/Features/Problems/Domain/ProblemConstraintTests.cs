@@ -35,6 +35,48 @@ public sealed class ProblemConstraintTests
         Assert.Equal(expected, constraint.Text);
     }
 
+    [Theory]
+    [InlineData("value", "k", null, "nums.length", "`1 <= k <= nums.length`")]
+    [InlineData("length", "weights", "values.length", "values.length", "`weights.length == values.length`")]
+    public void DescribesALimitSetByAnotherInput(
+        string kind,
+        string subject,
+        string? minimumSubject,
+        string maximumSubject,
+        string expected
+    )
+    {
+        decimal? minimum = minimumSubject is null ? 1 : null;
+        ProblemConstraint constraint = new(kind, subject, minimum, null, null, null, minimumSubject, maximumSubject);
+
+        Assert.Equal(expected, constraint.Text);
+    }
+
+    [Theory]
+    [InlineData("order", "ascending", null, "`nums` is sorted in ascending order.")]
+    [InlineData("order", "descending", null, "`nums` is sorted in descending order.")]
+    [InlineData("unique", null, null, "All values in `nums` are unique.")]
+    [InlineData("search_tree", null, null, "`nums` is a valid binary search tree.")]
+    [InlineData("same_lengths", null, null, "Every row of `nums` has the same length.")]
+    [InlineData("choices", null, "[1]", "`nums` is `1`.")]
+    [InlineData("choices", null, "[0, 1]", "`nums` is `0` or `1`.")]
+    [InlineData("choices", null, "[\"N\", \"E\", \"S\"]", "`nums` is `N`, `E` or `S`.")]
+    public void DescribesARule(string kind, string? direction, string? choices, string expected)
+    {
+        ProblemConstraint constraint = new(
+            kind,
+            "nums",
+            null,
+            null,
+            null,
+            null,
+            Direction: direction,
+            Choices: choices
+        );
+
+        Assert.Equal(expected, constraint.Text);
+    }
+
     [Fact]
     public void ShowsARuleAsWritten()
     {
